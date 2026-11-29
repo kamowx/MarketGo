@@ -127,11 +127,26 @@ function Checkout() {
     (item) => String(item.id) === String(selectedPickupId),
   );
 
-  // Итоговая стоимость товаров
+  // Итоговая стоимость товаров без доплаты
   const totalPrice = products.reduce(
     (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1),
     0,
   );
+
+  // Сравниваем города покупателя и продавца
+  const buyerCity = String(user?.city || "").trim();
+  const sellerCity = String(seller?.city || "").trim();
+
+  const sameCity =
+    buyerCity !== "" &&
+    sellerCity !== "" &&
+    buyerCity.toLowerCase() === sellerCity.toLowerCase();
+
+  // Если города разные, добавляем 100 сом
+  const cityExtra = buyerCity && sellerCity && !sameCity ? 100 : 0;
+
+  // Итоговая сумма с учётом города
+  const totalWithCityExtra = totalPrice + cityExtra;
 
   // Общий вес
   const totalWeight = products.reduce(
@@ -183,9 +198,10 @@ function Checkout() {
 
     const buyerBalance = Number(user.balance || 0);
 
-    if (buyerBalance < totalPrice) {
+    // Проверяем баланс с учётом доплаты за другой город
+    if (buyerBalance < totalWithCityExtra) {
       alert(
-        `Недостаточно средств. Ваш баланс: ${formatPrice(buyerBalance)} сом`,
+        `Недостаточно средств. Нужно: ${formatPrice(totalWithCityExtra)} сом. Ваш баланс: ${formatPrice(buyerBalance)} сом`,
       );
       return;
     }
@@ -233,7 +249,12 @@ function Checkout() {
       products: orderProducts,
       productId: productIds,
 
-      totalPrice: totalPrice,
+      // Стоимость товаров уже включает 100 сом за другой город
+      productsPrice: totalWithCityExtra,
+
+      // Общая сумма для продавца
+      totalPrice: totalWithCityExtra,
+
       allweight: totalWeight,
 
       // Информация о получении
@@ -265,8 +286,12 @@ function Checkout() {
 
       products: orderProducts,
 
-      totalPrice: totalPrice,
-      price: totalPrice,
+      // Стоимость товаров уже включает 100 сом за другой город
+      productsPrice: totalWithCityExtra,
+
+      // Итоговая сумма заказа
+      totalPrice: totalWithCityExtra,
+      price: totalWithCityExtra,
 
       // Заказы по магазинам
       storeOrders: [storeOrder],
@@ -294,7 +319,7 @@ function Checkout() {
       // Списываем деньги у покупателя
       const updatedBuyer = {
         ...user,
-        balance: buyerBalance - totalPrice,
+        balance: buyerBalance - totalWithCityExtra,
         numberphone: phone.trim(),
 
         // Сохраняем домашний адрес пользователя,
@@ -308,7 +333,7 @@ function Checkout() {
       // Начисляем деньги продавцу
       const updatedSeller = {
         ...seller,
-        balance: sellerBalance + totalPrice,
+        balance: sellerBalance + totalWithCityExtra,
       };
 
       await axios.put(`${USERS_URL}/${seller.id}`, updatedSeller);
@@ -563,6 +588,8 @@ function Checkout() {
                   <span>
                     Телефон продавца: {seller?.numberphone || "Не указан"}
                   </span>
+                  <span>Город продавца: {seller?.city || "Не указан"}</span>
+                  <span>Ваш город: {user?.city || "Не указан"}</span>
                 </div>
               </div>
             </div>
@@ -627,8 +654,8 @@ function Checkout() {
             </div>
 
             <div className="checkout-summary-row">
-              <span>Стоимость товаров</span>
-              <strong>{formatPrice(totalPrice)} сом</strong>
+              <span>Стоимость товаров (с учётом города)</span>
+              <strong>{formatPrice(totalWithCityExtra)} сом</strong>
             </div>
 
             <div className="checkout-summary-row">
@@ -648,7 +675,7 @@ function Checkout() {
 
             <div className="checkout-summary-total">
               <span>К оплате</span>
-              <strong>{formatPrice(totalPrice)} сом</strong>
+              <strong>{formatPrice(totalWithCityExtra)} сом</strong>
             </div>
 
             <button
@@ -667,7 +694,8 @@ function Checkout() {
             </button>
 
             <p className="checkout-safe-text">
-              С баланса спишется только стоимость товаров.
+              С баланса спишется итоговая стоимость товаров с учётом доплаты за
+              другой город.
             </p>
           </div>
         </div>

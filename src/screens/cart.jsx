@@ -1,10 +1,19 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
+
+const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
+const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
+
 function Cart() {
   const navigate = useNavigate();
   const { businessId } = useParams();
 
   const [products, setProducts] = useState([]);
+
+  // Города покупателя и продавца
+  const [buyerCity, setBuyerCity] = useState("");
+  const [sellerCity, setSellerCity] = useState("");
 
   const cartKey = businessId ? `cart_${businessId}` : null;
 
@@ -22,8 +31,44 @@ function Cart() {
     }
   };
 
+  // Получаем города покупателя и продавца
+  const getCities = async () => {
+    try {
+      const uid = String(localStorage.getItem("uid") || "").replaceAll('"', "");
+
+      if (!uid || !businessId) return;
+
+      const [usersResponse, businessResponse] = await Promise.all([
+        axios.get(USERS_URL),
+        axios.get(BUSINESS_URL),
+      ]);
+
+      const users = usersResponse.data;
+      const businesses = businessResponse.data;
+
+      // Находим покупателя
+      const buyer = users.find((item) => String(item.uid) === uid);
+
+      // Находим магазин
+      const business = businesses.find(
+        (item) => String(item.id) === String(businessId),
+      );
+
+      // Находим продавца через userId магазина
+      const seller = users.find(
+        (item) => String(item.id) === String(business?.userId),
+      );
+
+      setBuyerCity(buyer?.city || "");
+      setSellerCity(seller?.city || "");
+    } catch (error) {
+      console.error("GET CITIES ERROR:", error);
+    }
+  };
+
   useEffect(() => {
     getCart();
+    getCities();
   }, [cartKey]);
 
   const saveCart = (newProducts) => {
@@ -76,6 +121,18 @@ function Cart() {
   );
 
   const deliveryPrice = totalWeight * 100;
+
+  // Проверяем города
+  const sameCity =
+    buyerCity.trim().toLowerCase() === sellerCity.trim().toLowerCase() &&
+    buyerCity.trim() !== "" &&
+    sellerCity.trim() !== "";
+
+  // Если города разные, добавляем 100 сом
+  const cityExtra = buyerCity && sellerCity && !sameCity ? 100 : 0;
+
+  // Итоговая стоимость товаров с доплатой
+  const totalWithCityExtra = totalPrice + cityExtra;
 
   if (!businessId) {
     return (
@@ -195,6 +252,16 @@ function Cart() {
               <h3>Ваш заказ</h3>
 
               <div className="cart-summary-row">
+                <span>Город покупателя</span>
+                <strong>{buyerCity || "Не указан"}</strong>
+              </div>
+
+              <div className="cart-summary-row">
+                <span>Город продавца</span>
+                <strong>{sellerCity || "Не указан"}</strong>
+              </div>
+
+              <div className="cart-summary-row">
                 <span>Количество товаров</span>
                 <strong>
                   {products.reduce(
@@ -215,13 +282,20 @@ function Cart() {
               </div>
 
               <div className="cart-summary-row">
+                <span>Доплата за другой город</span>
+                <strong>{cityExtra.toLocaleString("ru-RU")} сом</strong>
+              </div>
+
+              <div className="cart-summary-row">
                 <span>Доставка (расчёт)</span>
                 <strong>{deliveryPrice.toLocaleString("ru-RU")} сом</strong>
               </div>
 
               <div className="cart-summary-total">
                 <span>Итого за товары</span>
-                <strong>{totalPrice.toLocaleString("ru-RU")} сом</strong>
+                <strong>
+                  {totalWithCityExtra.toLocaleString("ru-RU")} сом
+                </strong>
               </div>
 
               <button

@@ -5,25 +5,45 @@ import axios from "axios";
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const PRODUCTS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/products";
 const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
+const ORDERS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/orders";
+const COMPLAINTS_URL = "https://6b09a6496a4ecd58b007c788.mockapi.io/complaints";
 
 function Product() {
   const navigate = useNavigate();
   const { id } = useParams();
 
+  const [loading, setLoading] = useState(true);
+
+  const [starVal, setStarVal] = useState("-1");
+  const [reviewText, setReviewText] = useState("");
+
   const [product, setProduct] = useState(null);
   const [user, setUser] = useState(null);
   const [business, setBusiness] = useState(null);
+  const [similarProducts, setSimilarProducts] = useState([]);
 
   const [selectedColor, setSelectedColor] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const [showModal, setShowModal] = useState(false);
+  const [showReviews, setShowReviews] = useState(false);
 
-  const [loading, setLoading] = useState(true);
+  // Жалобы на товары
+  const [showComplaintModal, setShowComplaintModal] = useState(false);
+  const [complaintReason, setComplaintReason] = useState("");
+  const [customComplaintReason, setCustomComplaintReason] = useState("");
+  const [sendingComplaint, setSendingComplaint] = useState(false);
+
+  const complaintReasons = [
+    "Мошенничество",
+    "Обман о товаре",
+    "Игнорирование заказа в ожидании",
+    "Свой вариант",
+  ];
+
   const [cartCount, setCartCount] = useState(0);
 
-  // Получаем количество товаров в корзине текущего магазина
   const getCartCount = (currentBusinessId = business?.id) => {
     if (!currentBusinessId) {
       setCartCount(0);
@@ -58,6 +78,15 @@ function Product() {
       const productResponse = await axios.get(`${PRODUCTS_URL}/${id}`);
 
       setProduct(productResponse.data);
+
+      const allProductsResponse = await axios.get(PRODUCTS_URL);
+      const similar = allProductsResponse.data.filter(
+        (item) =>
+          String(item.id) !== String(productResponse.data.id) &&
+          String(item.category).trim().toLowerCase() ===
+            String(productResponse.data.category).trim().toLowerCase(),
+      );
+      setSimilarProducts(similar);
 
       const usersResponse = await axios.get(USERS_URL);
 
@@ -98,6 +127,63 @@ function Product() {
   useEffect(() => {
     getProduct();
   }, [id]);
+
+  // ПОДСЧЁТ ПРОСМОТРОВ ТОВАРА
+  useEffect(() => {
+    if (!product || !user) {
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const ordersResponse = await axios.get(ORDERS_URL);
+
+        const alreadyViewed = ordersResponse.data.some(
+          (item) =>
+            String(item.productId) === String(product.id) &&
+            String(item.userId) === String(user.id) &&
+            item.type === "view",
+        );
+
+        if (alreadyViewed) {
+          return;
+        }
+
+        // Текущая дата: 23 11 2026
+        const today = new Date();
+
+        const day = String(today.getDate()).padStart(2, "0");
+        const month = String(today.getMonth() + 1).padStart(2, "0");
+        const year = today.getFullYear();
+
+        const ordersdate = `${day} ${month} ${year}`;
+
+        // Добавляем запись о просмотре в orders
+        await axios.post(ORDERS_URL, {
+          productId: product.id,
+          userId: user.id,
+          ordersdate: ordersdate,
+          type: "view",
+        });
+
+        const updatedProduct = await axios.put(
+          `${PRODUCTS_URL}/${product.id}`,
+          {
+            ...product,
+            views: Number(product.views || 0) + 1,
+          },
+        );
+
+        setProduct(updatedProduct.data);
+
+        console.log("Просмотр товара засчитан!");
+      } catch (error) {
+        console.log("Ошибка подсчёта просмотров:", error);
+      }
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [product?.id, user?.id]);
 
   // Фотографии товара
   const images = product
@@ -161,6 +247,195 @@ function Product() {
 
   const formatPrice = (price) => Number(price).toLocaleString("ru-RU");
 
+  // Отзывы магазина
+  const businessReviews = Array.isArray(business?.review)
+    ? business.review
+    : [];
+
+  // Количество оценок
+  const reviewsCount = Number(business?.quantityrating || 0);
+
+  // Рейтинг магазина
+  const businessRating =
+    reviewsCount > 0 ? Number(business?.rating || 0).toFixed(1) : "Новый";
+
+  // ОТПРАВКА ИЛИ ИЗМЕНЕНИЕ ОЦЕНКИ МАГАЗИНА
+  const sendRating = async () => {
+    if (!business) {
+      alert("Магазин не найден");
+      return;
+    }
+
+    if (starVal === "-1") {
+      alert("Сначала выберите оценку!");
+      return;
+    }
+
+    if (!user?.id) {
+      alert("Пользователь не найден");
+      return;
+    }
+
+    try {
+      // Получаем старые оценки
+      const oldRatings = Array.isArray(business.allrating)
+        ? business.allrating
+        : [];
+
+      // Ищем оценку текущего пользователя
+      const userRatingIndex = oldRatings.findIndex(
+        (item) => String(item.userId) === String(user.id),
+      );
+
+      // Новая оценка пользователя
+      const newRating = {
+        userId: user.id,
+        rating: Number(starVal),
+      };
+
+      let updatedRatings = [...oldRatings];
+
+      if (userRatingIndex !== -1) {
+        // Если пользователь уже оценивал — заменяем его оценку
+        updatedRatings[userRatingIndex] = newRating;
+      } else {
+        // Если впервые — добавляем новую оценку
+        updatedRatings.push(newRating);
+      }
+
+      // Считаем количество оценок
+      const quantityrating = updatedRatings.length;
+
+      // Считаем сумму оценок
+      const allSum = updatedRatings.reduce(
+        (sum, item) => sum + Number(item.rating),
+        0,
+      );
+
+      // Рассчитываем общий рейтинг
+      const rating = allSum / quantityrating;
+
+      // Обновляем магазин
+      const updatedBusiness = {
+        ...business,
+        rating: rating.toFixed(1),
+        quantityrating: String(quantityrating),
+        allrating: updatedRatings,
+      };
+
+      const response = await axios.put(
+        `${BUSINESS_URL}/${business.id}`,
+        updatedBusiness,
+      );
+
+      setBusiness(response.data);
+      setStarVal("-1");
+
+      alert(
+        userRatingIndex !== -1
+          ? "Ваша оценка успешно изменена!"
+          : "Оценка успешно отправлена!",
+      );
+    } catch (error) {
+      console.log("Ошибка отправки оценки:", error);
+      alert("Не удалось отправить оценку");
+    }
+  };
+
+  // ОТПРАВКА ТЕКСТОВОГО ОТЗЫВА
+  const sendReview = async () => {
+    if (!business) {
+      alert("Магазин не найден");
+      return;
+    }
+
+    if (!reviewText.trim()) {
+      alert("Напишите отзыв!");
+      return;
+    }
+
+    try {
+      const oldReviews = Array.isArray(business.review) ? business.review : [];
+
+      // Создаём новый отзыв
+      const newReview = {
+        firstname:
+          user?.firstname || user?.firstName || user?.name || "Покупатель",
+        reviews: reviewText.trim(),
+      };
+
+      // Добавляем отзыв в массив review
+      const updatedBusiness = {
+        ...business,
+        review: [...oldReviews, newReview],
+      };
+
+      const response = await axios.put(
+        `${BUSINESS_URL}/${business.id}`,
+        updatedBusiness,
+      );
+
+      setBusiness(response.data);
+      setReviewText("");
+
+      alert("Отзыв успешно отправлен!");
+    } catch (error) {
+      console.log("Ошибка отправки отзыва:", error);
+      alert("Не удалось отправить отзыв");
+    }
+  };
+
+  // ОТПРАВКА ЖАЛОБЫ НА ТОВАР
+  const sendComplaint = async () => {
+    if (!complaintReason) {
+      alert("Выберите причину жалобы");
+      return;
+    }
+
+    if (complaintReason === "Свой вариант" && !customComplaintReason.trim()) {
+      alert("Напишите свою причину");
+      return;
+    }
+
+    if (!user || !product || !business) {
+      alert("Не удалось получить данные пользователя, товара или магазина");
+      return;
+    }
+
+    if (!COMPLAINTS_URL) {
+      alert("Ошибка");
+      return;
+    }
+
+    const complaint = {
+      userId: user.id,
+      numberphone: user.numberphone || "",
+      productId: product.id,
+      businessId: business.id,
+      sellerId: product.userId,
+      reason:
+        complaintReason === "Свой вариант"
+          ? customComplaintReason.trim()
+          : complaintReason,
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      setSendingComplaint(true);
+      await axios.post(COMPLAINTS_URL, complaint);
+
+      alert("Жалоба успешно отправлена");
+      setShowComplaintModal(false);
+      setComplaintReason("");
+      setCustomComplaintReason("");
+    } catch (error) {
+      console.log("Ошибка отправки жалобы:", error);
+      alert("Не удалось отправить жалобу");
+    } finally {
+      setSendingComplaint(false);
+    }
+  };
+
   // Добавление товара в отдельную корзину магазина
   const addToCart = () => {
     if (!user) {
@@ -202,7 +477,6 @@ function Product() {
       );
 
       if (existingIndex !== -1) {
-        // Если уже есть, увеличиваем количество
         savedCart[existingIndex].quantity =
           Number(savedCart[existingIndex].quantity || 1) + Number(quantity);
       } else {
@@ -279,7 +553,6 @@ function Product() {
             <div className="product-main-image">
               <img src={images[selectedImage]} alt={product.name} />
             </div>
-
             <div className="product-thumbnails">
               {images.map((image, index) => (
                 <button
@@ -291,6 +564,37 @@ function Product() {
                 </button>
               ))}
             </div>
+            {/* ПОХОЖИЕ ТОВАРЫ */}
+            <div className="product-similar">
+              <h2>Похожие товары</h2>
+
+              {similarProducts.length === 0 ? (
+                <p>Похожих товаров пока нет</p>
+              ) : (
+                <div className="product-similar-list">
+                  {similarProducts.map((item) => (
+                    <div className="product-similar-card" key={item.id}>
+                      <Link to={`/product/${item.id}`}>
+                        <div className="product-similar-image">
+                          <img
+                            src={item.avatar || item.images?.[0]}
+                            alt={item.name}
+                          />
+                        </div>
+
+                        <div className="product-similar-info">
+                          <span>{item.category}</span>
+                          <h3>{item.name}</h3>
+                          <strong>
+                            {Number(item.price).toLocaleString("ru-RU")} сом
+                          </strong>
+                        </div>
+                      </Link>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* ИНФОРМАЦИЯ О ТОВАРЕ */}
@@ -299,11 +603,88 @@ function Product() {
 
             <h1>{product.name}</h1>
 
+            {/* РЕЙТИНГ И ОТЗЫВЫ МАГАЗИНА */}
             <div className="product-rating">
+              <strong>{businessRating}</strong>
               <i className="fa-solid fa-star"></i>
-              <strong>{product.rating || "—"}</strong>
-              <span>({product.reviews || 0} отзывов)</span>
+              <span>{reviewsCount} оценок</span>
             </div>
+
+            <div className="star-wrap">
+              <input
+                className="star"
+                checked={starVal === "-1"}
+                onChange={(e) => setStarVal(e.target.value)}
+                type="radio"
+                value="-1"
+                id="skip-star"
+                name="star-radio"
+                autoComplete="off"
+              />
+              <label className="star-label hidden"></label>
+
+              {[1, 2, 3, 4, 5].map((num) => (
+                <span key={num} className="star-item">
+                  <input
+                    className="star"
+                    checked={starVal === String(num)}
+                    onChange={(e) => setStarVal(e.target.value)}
+                    type="radio"
+                    id={`st-${num}`}
+                    value={String(num)}
+                    name="star-radio"
+                    autoComplete="off"
+                  />
+                  <label className="star-label" htmlFor={`st-${num}`}>
+                    <div className="star-shape"></div>
+                  </label>
+                </span>
+              ))}
+
+              <label className="skip-button" htmlFor="skip-star">
+                &times;
+              </label>
+            </div>
+
+            <div id="result">
+              {starVal === "-1"
+                ? "Not Chosen"
+                : `You chose: ${starVal} out of 5.`}
+            </div>
+
+            <button className="product-order-button" onClick={sendRating}>
+              Отправить оценку
+            </button>
+
+            <div className="product-write-review">
+              <h3>Оставить отзыв о магазине</h3>
+
+              <textarea
+                className="product-review-textarea"
+                value={reviewText}
+                onChange={(e) => setReviewText(e.target.value)}
+                placeholder="Напишите свой отзыв..."
+              />
+
+              <button className="product-review-submit" onClick={sendReview}>
+                Отправить отзыв
+              </button>
+
+              <button
+                className="product-review-submit-d"
+                onClick={() => setShowComplaintModal(true)}
+              >
+                Отправить жалобу
+              </button>
+            </div>
+
+            <button
+              className="product-reviews-link"
+              onClick={() => setShowReviews(true)}
+            >
+              Нажмите, чтобы посмотреть отзывы
+              <i className="fa-solid fa-arrow-right"></i>
+            </button>
 
             <h2 className="product-price">{formatPrice(product.price)} сом</h2>
 
@@ -405,6 +786,155 @@ function Product() {
             </div>
           </div>
         </div>
+
+        {/* МОДАЛЬНОЕ ОКНО ЖАЛОБЫ */}
+        {showComplaintModal && (
+          <div
+            className="product-modal-overlay"
+            onClick={() => !sendingComplaint && setShowComplaintModal(false)}
+          >
+            <div
+              className="product-modal product-complaint-modal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className="product-modal-close"
+                onClick={() => setShowComplaintModal(false)}
+                disabled={sendingComplaint}
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+
+              <div className="product-modal-icon">
+                <i className="fa-solid fa-flag"></i>
+              </div>
+
+              <h2>Пожаловаться на товар</h2>
+              <p>Выберите причину жалобы. Мы проверим обращение.</p>
+
+              <div className="product-complaint-reasons">
+                {complaintReasons.map((reason) => (
+                  <label
+                    key={reason}
+                    className={
+                      complaintReason === reason
+                        ? "product-complaint-reason selected"
+                        : "product-complaint-reason"
+                    }
+                  >
+                    <input
+                      type="radio"
+                      name="complaintReason"
+                      value={reason}
+                      checked={complaintReason === reason}
+                      onChange={() => setComplaintReason(reason)}
+                    />
+                    <span>{reason}</span>
+                  </label>
+                ))}
+              </div>
+
+              {complaintReason === "Свой вариант" && (
+                <textarea
+                  className="product-complaint-textarea"
+                  value={customComplaintReason}
+                  onChange={(e) => setCustomComplaintReason(e.target.value)}
+                  placeholder="Опишите причину жалобы..."
+                  rows={4}
+                />
+              )}
+
+              <div className="product-modal-actions">
+                <button
+                  className="product-modal-cancel"
+                  onClick={() => setShowComplaintModal(false)}
+                  disabled={sendingComplaint}
+                >
+                  Отмена
+                </button>
+                <button
+                  className="product-modal-pay"
+                  onClick={sendComplaint}
+                  disabled={sendingComplaint}
+                >
+                  {sendingComplaint ? "Отправка..." : "Отправить жалобу"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* МОДАЛЬНОЕ ОКНО ОТЗЫВОВ */}
+        {showReviews && (
+          <div
+            className="product-modal-overlay"
+            onClick={() => setShowReviews(false)}
+          >
+            <div
+              className="product-modal product-reviews-modal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className="product-modal-close"
+                onClick={() => setShowReviews(false)}
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
+
+              <h2>Отзывы о магазине</h2>
+
+              <div className="product-reviews-summary">
+                <strong>{businessRating}</strong>
+                <i className="fa-solid fa-star"></i>
+                <span>{reviewsCount} оценок</span>
+              </div>
+
+              {businessReviews.length === 0 ? (
+                <div className="product-reviews-empty">
+                  <i className="fa-regular fa-comment-dots"></i>
+                  <h3>Пока нет отзывов</h3>
+                  <p>Когда покупатели оставят отзывы, они появятся здесь.</p>
+                </div>
+              ) : (
+                <div className="product-reviews-list">
+                  {businessReviews.map((review, index) => (
+                    <div
+                      className="product-review-item"
+                      key={review.id || index}
+                    >
+                      <div className="product-review-item-top">
+                        <strong>
+                          {typeof review === "string"
+                            ? "Покупатель"
+                            : review.firstname ||
+                              review.name ||
+                              review.userName ||
+                              "Покупатель"}
+                        </strong>
+                      </div>
+
+                      <p>
+                        {typeof review === "string"
+                          ? review
+                          : review.reviews ||
+                            review.text ||
+                            review.comment ||
+                            "Отзыв без текста"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <button
+                className="product-modal-cancel"
+                onClick={() => setShowReviews(false)}
+              >
+                Закрыть
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* МОДАЛЬНОЕ ОКНО ПОСЛЕ ДОБАВЛЕНИЯ */}
         {showModal && (

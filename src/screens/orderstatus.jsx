@@ -19,6 +19,19 @@ function Orderstatus() {
   const [loadingPickups, setLoadingPickups] = useState(false);
   const [returning, setReturning] = useState(false);
 
+  // Причина возврата
+  const [returnReason, setReturnReason] = useState("");
+  const [customReturnReason, setCustomReturnReason] = useState("");
+
+  const returnReasons = [
+    "Не подошёл размер",
+    "Товар не соответствует описанию",
+    "Получен повреждённый товар",
+    "Получен не тот товар",
+    "Не понравилось качество",
+    "Другая причина",
+  ];
+
   // Обычные статусы доставки
   const statuses = [
     { name: "Ожидание", icon: "fa-regular fa-clock" },
@@ -292,6 +305,10 @@ function Orderstatus() {
       setShowReturnModal(true);
       setSelectedPickupId("");
 
+      // Сбрасываем причину при новом открытии
+      setReturnReason("");
+      setCustomReturnReason("");
+
       const usersResponse = await axios.get(USERS_URL);
 
       const points = usersResponse.data.filter(
@@ -314,6 +331,22 @@ function Orderstatus() {
       alert("Выберите пункт передачи");
       return;
     }
+
+    // Проверяем причину возврата
+    if (!returnReason) {
+      alert("Выберите причину возврата");
+      return;
+    }
+
+    if (returnReason === "Другая причина" && !customReturnReason.trim()) {
+      alert("Напишите причину возврата");
+      return;
+    }
+
+    const finalReturnReason =
+      returnReason === "Другая причина"
+        ? customReturnReason.trim()
+        : returnReason;
 
     try {
       setReturning(true);
@@ -468,6 +501,7 @@ function Orderstatus() {
           returnPickupName:
             pickup.namecompany || pickup.firstname || "Пункт передачи",
           returnPickupAddress: pickup.adres || "",
+          returnReason: finalReturnReason,
           returnAmount: totalRefund,
           returnPaymentStatus: "paid",
           returnPaidAt: new Date().toISOString(),
@@ -1008,6 +1042,13 @@ function Orderstatus() {
             <strong>Мой баланс</strong>
           </div>
 
+          {order.returnReason && (
+            <div className="order-status-info-row">
+              <span>Причина возврата</span>
+              <strong>{order.returnReason}</strong>
+            </div>
+          )}
+
           {order.returnPaymentStatus === "paid" && (
             <div className="order-status-info-row">
               <span>Статус возврата денег</span>
@@ -1066,6 +1107,64 @@ function Orderstatus() {
                 После оформления возврата деньги сразу поступят на ваш баланс.
               </p>
 
+              {/* ПРИЧИНА ВОЗВРАТА */}
+              <div style={{ marginBottom: "20px" }}>
+                <h3 style={{ fontSize: "16px", marginBottom: "12px" }}>
+                  Почему вы хотите вернуть товар?
+                </h3>
+
+                {returnReasons.map((reason) => (
+                  <label
+                    key={reason}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      padding: "12px",
+                      marginBottom: "8px",
+                      border: `1px solid ${
+                        returnReason === reason ? "#333" : "#e5e5e5"
+                      }`,
+                      borderRadius: "8px",
+                      cursor: "pointer",
+                      background: returnReason === reason ? "#f8f8f8" : "#fff",
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="returnReason"
+                      value={reason}
+                      checked={returnReason === reason}
+                      onChange={() => {
+                        setReturnReason(reason);
+                        setCustomReturnReason("");
+                      }}
+                    />
+
+                    <span>{reason}</span>
+                  </label>
+                ))}
+
+                {returnReason === "Другая причина" && (
+                  <textarea
+                    value={customReturnReason}
+                    onChange={(e) => setCustomReturnReason(e.target.value)}
+                    placeholder="Напишите свою причину возврата..."
+                    rows="4"
+                    style={{
+                      width: "100%",
+                      padding: "12px",
+                      marginTop: "10px",
+                      border: "1px solid #ddd",
+                      borderRadius: "8px",
+                      resize: "vertical",
+                      outline: "none",
+                    }}
+                  />
+                )}
+              </div>
+
+              {/* ВЫБОР ПУНКТА ПЕРЕДАЧИ */}
               {loadingPickups ? (
                 <p>Загрузка пунктов передачи...</p>
               ) : pickupPoints.length === 0 ? (
