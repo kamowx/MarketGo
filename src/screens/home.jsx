@@ -122,7 +122,34 @@ function Home() {
           axios.get(BUSINESS_URL),
         ]);
 
-      setProducts(productsResponse.data);
+      const now = new Date();
+
+      // Проверяем окончание продвижения
+      const checkedProducts = await Promise.all(
+        productsResponse.data.map(async (item) => {
+          if (
+            (item.promote === true || item.promote === "true") &&
+            item.promotefinishdate &&
+            new Date(item.promotefinishdate) <= now
+          ) {
+            try {
+              const response = await axios.put(`${PRODUCTS_URL}/${item.id}`, {
+                ...item,
+                promote: false,
+              });
+
+              return response.data;
+            } catch (error) {
+              console.error("Ошибка завершения продвижения:", error);
+              return item;
+            }
+          }
+
+          return item;
+        }),
+      );
+
+      setProducts(checkedProducts);
       setSellerUsers(usersResponse.data);
       setBusinesses(businessResponse.data);
     } catch (error) {
@@ -187,15 +214,25 @@ function Home() {
   };
 
   // ФИЛЬТРАЦИЯ ТОВАРОВ
-  const filteredProducts = products.filter((item) => {
-    const matchesCategory = category === "Все" || item.category === category;
+  const filteredProducts = products
+    .filter((item) => {
+      const matchesCategory = category === "Все" || item.category === category;
 
-    const matchesSearch = (item.name || "")
-      .toLowerCase()
-      .includes(search.toLowerCase());
+      const matchesSearch = (item.name || "")
+        .toLowerCase()
+        .includes(search.toLowerCase());
 
-    return matchesCategory && matchesSearch;
-  });
+      return matchesCategory && matchesSearch;
+    })
+    .sort((a, b) => Number(b.views || 0) - Number(a.views || 0));
+
+  // ПРОДВИГАЕМЫЕ ТОВАРЫ
+  const promotedProducts = products.filter(
+    (item) =>
+      (item.promote === true || item.promote === "true") &&
+      item.promotefinishdate &&
+      new Date(item.promotefinishdate) > new Date(),
+  );
 
   // ПОЛУЧАЕМ ПОЛЬЗОВАТЕЛЯ
   const getUser = async () => {
@@ -292,6 +329,85 @@ function Home() {
           ))}
         </div>
 
+        {/* ПРОДВИГАЕМЫЕ ТОВАРЫ */}
+        {!loading && promotedProducts.length > 0 && (
+          <>
+            <div className="market-section-title">
+              <div>
+                <p>РЕКЛАМА MARKETGO</p>
+                <h2>Продвигаемые товары</h2>
+              </div>
+
+              <span>{promotedProducts.length} товаров</span>
+            </div>
+
+            <div className="market-products">
+              {promotedProducts.map((item) => {
+                const seller = sellerUsers.find(
+                  (user) => String(user.id) === String(item.userId),
+                );
+
+                const buisness = businesses.find(
+                  (business) => String(business.userId) === String(item.userId),
+                );
+
+                return (
+                  <div
+                    className="market-product-card promoted-product-card"
+                    key={item.id}
+                    style={{
+                      border: `2px solid ${item.promotecolor || "#ff0000"}`,
+                    }}
+                  >
+                    <div className="market-product-image">
+                      <img src={item.avatar} alt={item.name} />
+
+                      <span className="promoted-label">
+                        <i className="fa-solid fa-bullhorn"></i> Vip
+                      </span>
+                    </div>
+
+                    <div className="market-product-info storeinfo-product-text">
+                      <p>
+                        {item.category} · <b>({buisness?.rating || "Новый"})</b>
+                      </p>
+
+                      <h3>{item.namecompany}</h3>
+
+                      <strong>
+                        {Number(item.discount) > 0 && (
+                          <del>
+                            {Number(
+                              item.originalPrice ?? item.price,
+                            ).toLocaleString("ru-RU")}{" "}
+                            сом
+                          </del>
+                        )}{" "}
+                        {Number(item.price).toLocaleString("ru-RU")} сом
+                      </strong>
+
+                      <br />
+
+                      <small>
+                        <b>{item.weight}кг</b>{" "}
+                        <small>{seller?.city || "Город не указан"}</small>
+                      </small>
+
+                      <br />
+
+                      <button onClick={() => navigate(`/product/${item.id}`)}>
+                        Посмотреть товар
+                        <i className="fa-solid fa-arrow-right"></i>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {/* ОБЫЧНЫЕ ТОВАРЫ */}
         <div className="market-section-title">
           <div>
             <p>НАША КОЛЛЕКЦИЯ</p>
@@ -338,6 +454,7 @@ function Home() {
                       ></i>
                     </button>
                   </div>
+
                   {item.status === "Заблокирован" && (
                     <small className="text-com">
                       <details>
@@ -349,6 +466,7 @@ function Home() {
                       </details>
                     </small>
                   )}
+
                   {buisness?.status === "Заблокирован" && (
                     <small className="text-com">
                       <details>
@@ -399,6 +517,7 @@ function Home() {
                         </span>
                       )}
                     </strong>
+
                     <br />
 
                     <small>
