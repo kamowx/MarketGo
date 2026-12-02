@@ -18,30 +18,25 @@ function Signin() {
     }
   };
 
-  // Ищем пользователя в MockAPI по UID Google
   const getUserByUid = async (uid) => {
     const response = await axios.get(USER_URL);
 
     return response.data.find((item) => item.uid === uid);
   };
 
-  // Создаём пользователя в MockAPI
   const createUser = async (userData) => {
     const response = await axios.post(USER_URL, userData);
 
     return response.data;
   };
 
-  // Вход через Google
   const loginWithGoogle = async () => {
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const googleUser = result.user;
 
-      // Сохраняем UID Google
       localStorage.setItem("uid", googleUser.uid);
 
-      // Проверяем, есть ли пользователь в MockAPI
       let existingUser = await getUserByUid(googleUser.uid);
 
       if (!existingUser) {
@@ -63,12 +58,10 @@ function Signin() {
         });
       }
 
-      // Сохраняем ID именно записи MockAPI
       localStorage.setItem("uid", JSON.stringify(existingUser.uid));
 
       alert("Вы успешно вошли через Google");
 
-      // Открываем профиль
       navigate("/profile");
     } catch (error) {
       console.error("Ошибка входа через Google:", error);
@@ -89,7 +82,6 @@ function Signin() {
   }, [navigate]);
   return (
     <div className="admin-signup-page">
-      {/* 1 часть */}
       <div className="admin-signup-left">
         <div className="admin-signup-logo">
           MarketGo<span>.</span>
@@ -113,7 +105,6 @@ function Signin() {
         <div className="admin-signup-left-bottom">MarketGo — ВАШ МАГАЗИН</div>
       </div>
 
-      {/* 2 часть */}
       <div className="admin-signup-right">
         <div className="admin-signup-form-container">
           <p className="admin-signup-form-small">ДОБРО ПОЖАЛОВАТЬ</p>

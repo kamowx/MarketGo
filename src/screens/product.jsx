@@ -102,7 +102,6 @@ function Product() {
 
       setUser(currentUser);
 
-      // Получаем магазин продавца
       const businessResponse = await axios.get(BUSINESS_URL);
 
       const currentBusiness = businessResponse.data.find(
@@ -111,7 +110,6 @@ function Product() {
 
       setBusiness(currentBusiness || null);
 
-      // Загружаем количество товаров именно этого магазина
       if (currentBusiness) {
         getCartCount(currentBusiness.id);
       }
@@ -149,7 +147,6 @@ function Product() {
           return;
         }
 
-        // Текущая дата: 23 11 2026
         const today = new Date();
 
         const day = String(today.getDate()).padStart(2, "0");
@@ -158,7 +155,6 @@ function Product() {
 
         const ordersdate = `${day} ${month} ${year}`;
 
-        // Добавляем запись о просмотре в orders
         await axios.post(ORDERS_URL, {
           productId: product.id,
           userId: user.id,
@@ -277,17 +273,17 @@ function Product() {
     }
 
     try {
-      // Получаем старые оценки
+      // Получ старые оценки
       const oldRatings = Array.isArray(business.allrating)
         ? business.allrating
         : [];
 
-      // Ищем оценку текущего пользователя
+      // наход оценку текущего пользователя
       const userRatingIndex = oldRatings.findIndex(
         (item) => String(item.userId) === String(user.id),
       );
 
-      // Новая оценка пользователя
+      // Нов оценка пользователя
       const newRating = {
         userId: user.id,
         rating: Number(starVal),
@@ -296,17 +292,16 @@ function Product() {
       let updatedRatings = [...oldRatings];
 
       if (userRatingIndex !== -1) {
-        // Если пользователь уже оценивал — заменяем его оценку
+        // от старого на новый
         updatedRatings[userRatingIndex] = newRating;
       } else {
-        // Если впервые — добавляем новую оценку
         updatedRatings.push(newRating);
       }
 
-      // Считаем количество оценок
+      //  количество оценок
       const quantityrating = updatedRatings.length;
 
-      // Считаем сумму оценок
+      //  сумму оценок
       const allSum = updatedRatings.reduce(
         (sum, item) => sum + Number(item.rating),
         0,
@@ -315,7 +310,6 @@ function Product() {
       // Рассчитываем общий рейтинг
       const rating = allSum / quantityrating;
 
-      // Обновляем магазин
       const updatedBusiness = {
         ...business,
         rating: rating.toFixed(1),
@@ -342,7 +336,7 @@ function Product() {
     }
   };
 
-  // ОТПРАВКА ТЕКСТОВОГО ОТЗЫВА
+  // ОТПРАВКА ОТЗЫВА
   const sendReview = async () => {
     if (!business) {
       alert("Магазин не найден");
@@ -357,14 +351,13 @@ function Product() {
     try {
       const oldReviews = Array.isArray(business.review) ? business.review : [];
 
-      // Создаём новый отзыв
+      //  новый отзыв
       const newReview = {
         firstname:
           user?.firstname || user?.firstName || user?.name || "Покупатель",
         reviews: reviewText.trim(),
       };
 
-      // Добавляем отзыв в массив review
       const updatedBusiness = {
         ...business,
         review: [...oldReviews, newReview],
@@ -436,7 +429,7 @@ function Product() {
     }
   };
 
-  // Добавление товара в отдельную корзину магазина
+  // Добавление товара в  корзину
   const addToCart = () => {
     if (!user) {
       alert("Пользователь не найден");
@@ -468,7 +461,6 @@ function Product() {
         savedCart = [];
       }
 
-      // Проверяем, есть ли такой же товар с таким же цветом и размером
       const existingIndex = savedCart.findIndex(
         (item) =>
           String(item.id) === String(product.id) &&
@@ -505,10 +497,8 @@ function Product() {
         });
       }
 
-      // Сохраняем только в корзину текущего магазина
       localStorage.setItem(cartKey, JSON.stringify(savedCart));
 
-      // Обновляем количество товаров текущего магазина
       getCartCount(business.id);
 
       setShowModal(true);

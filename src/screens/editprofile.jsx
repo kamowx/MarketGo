@@ -38,7 +38,6 @@ function Editprofile() {
 
       const response = await axios.get(USER_URL);
 
-      // Ищем пользователя по Google UID
       const currentUser = response.data.find(
         (item) => String(item.uid) === String(uid),
       );
@@ -49,7 +48,6 @@ function Editprofile() {
         return;
       }
 
-      // Проверяем администратора
       if (currentUser.role === "admin") {
         navigate("/admin", { replace: true });
         return;
@@ -77,7 +75,6 @@ function Editprofile() {
     getUser();
   }, []);
 
-  // Сохраняем изменения
   const saveProfile = async () => {
     if (
       !name.trim() ||
@@ -98,7 +95,6 @@ function Editprofile() {
     try {
       const response = await axios.get(USER_URL);
 
-      // Проверяем, занят ли email другим пользователем
       const emailExists = response.data.find(
         (item) =>
           item.id !== user.id &&
@@ -110,7 +106,6 @@ function Editprofile() {
         return;
       }
 
-      // Проверяем, занят ли телефон другим пользователем
       const phoneExists = response.data.find(
         (item) => item.id !== user.id && item.numberphone === phone.trim(),
       );

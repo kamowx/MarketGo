@@ -19,7 +19,7 @@ function Orderstatus() {
   const [loadingPickups, setLoadingPickups] = useState(false);
   const [returning, setReturning] = useState(false);
 
-  // Причина возврата
+  // Прич возврата
   const [returnReason, setReturnReason] = useState("");
   const [customReturnReason, setCustomReturnReason] = useState("");
 
@@ -32,7 +32,7 @@ function Orderstatus() {
     "Другая причина",
   ];
 
-  // Обычные статусы доставки
+  // Обыч статусы доставки
   const statuses = [
     { name: "Ожидание", icon: "fa-regular fa-clock" },
     { name: "Подтверждено", icon: "fa-solid fa-circle-check" },
@@ -151,7 +151,6 @@ function Orderstatus() {
     getOrder();
   }, [id]);
 
-  // Покупатель подтверждает получение и оплачивает доставку
   const receiveOrder = async () => {
     try {
       setReceiving(true);
@@ -298,14 +297,13 @@ function Orderstatus() {
     }
   };
 
-  // Загружаем пункты передачи для возврата
+  //  пункты передачи для возврата
   const openReturnModal = async () => {
     try {
       setLoadingPickups(true);
       setShowReturnModal(true);
       setSelectedPickupId("");
 
-      // Сбрасываем причину при новом открытии
       setReturnReason("");
       setCustomReturnReason("");
 
@@ -325,14 +323,12 @@ function Orderstatus() {
     }
   };
 
-  // Сразу возвращаем деньги покупателю и списываем их у продавца
   const createReturn = async () => {
     if (!selectedPickupId) {
       alert("Выберите пункт передачи");
       return;
     }
 
-    // Проверяем причину возврата
     if (!returnReason) {
       alert("Выберите причину возврата");
       return;

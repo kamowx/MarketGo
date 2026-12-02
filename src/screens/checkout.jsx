@@ -76,7 +76,6 @@ function Checkout() {
       setPhone(currentUser.numberphone || "");
       setAddress(currentUser.adres || "");
 
-      // Получаем подтверждённые пункты передачи
       const allPickupPoints = usersResponse.data.filter(
         (item) =>
           item.role === "pickuppoint" && item.status === "Подтвержденный",
@@ -98,7 +97,6 @@ function Checkout() {
 
       setBusiness(currentBusiness);
 
-      // Находим аккаунт продавца
       const currentSeller = usersResponse.data.find(
         (item) => String(item.id) === String(currentBusiness.userId),
       );
@@ -122,18 +120,15 @@ function Checkout() {
     getCheckout();
   }, [businessId]);
 
-  // Выбранный пункт передачи
   const selectedPickup = pickupPoints.find(
     (item) => String(item.id) === String(selectedPickupId),
   );
 
-  // Итоговая стоимость товаров без доплаты
   const totalPrice = products.reduce(
     (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1),
     0,
   );
 
-  // Сравниваем города покупателя и продавца
   const buyerCity = String(user?.city || "").trim();
   const sellerCity = String(seller?.city || "").trim();
 
@@ -142,10 +137,8 @@ function Checkout() {
     sellerCity !== "" &&
     buyerCity.toLowerCase() === sellerCity.toLowerCase();
 
-  // Если города разные, добавляем 100 сом
   const cityExtra = buyerCity && sellerCity && !sameCity ? 100 : 0;
 
-  // Итоговая сумма с учётом города
   const totalWithCityExtra = totalPrice + cityExtra;
 
   // Общий вес
@@ -198,7 +191,6 @@ function Checkout() {
 
     const buyerBalance = Number(user.balance || 0);
 
-    // Проверяем баланс с учётом доплаты за другой город
     if (buyerBalance < totalWithCityExtra) {
       alert(
         `Недостаточно средств. Нужно: ${formatPrice(totalWithCityExtra)} сом. Ваш баланс: ${formatPrice(buyerBalance)} сом`,
@@ -208,20 +200,17 @@ function Checkout() {
 
     const sellerBalance = Number(seller.balance || 0);
 
-    // Информация о получении
     const pickupId =
       receivingMethod === "pickup" ? String(selectedPickup.id) : "Нет";
 
     const statusdostavka =
       receivingMethod === "pickup" ? pickupDeliveryMethod : "Нет";
 
-    // Адрес получения заказа
     const orderAddress =
       receivingMethod === "pickup"
         ? selectedPickup.adres || "Адрес не указан"
         : address.trim();
 
-    // Все товары текущего магазина
     const orderProducts = products.map((item) => ({
       id: item.id,
       avatar: item.avatar || "",
@@ -237,7 +226,6 @@ function Checkout() {
 
     const productIds = products.map((item) => item.id);
 
-    // Отдельная информация о заказе магазина
     const storeOrder = {
       businessId: String(business.id),
       sellerId: String(seller.id),
@@ -249,7 +237,6 @@ function Checkout() {
       products: orderProducts,
       productId: productIds,
 
-      // Стоимость товаров уже включает 100 сом за другой город
       productsPrice: totalWithCityExtra,
 
       // Общая сумма для продавца
@@ -266,7 +253,6 @@ function Checkout() {
       createdAt: new Date().toISOString(),
     };
 
-    // Основной заказ покупателя
     const orderData = {
       buyerId: user.id,
 
@@ -286,17 +272,13 @@ function Checkout() {
 
       products: orderProducts,
 
-      // Стоимость товаров уже включает 100 сом за другой город
       productsPrice: totalWithCityExtra,
 
-      // Итоговая сумма заказа
       totalPrice: totalWithCityExtra,
       price: totalWithCityExtra,
 
-      // Заказы по магазинам
       storeOrders: [storeOrder],
 
-      // Информация о получении
       pickupId: pickupId,
       statusdostavka: statusdostavka,
 
@@ -312,25 +294,20 @@ function Checkout() {
     let buyerUpdated = false;
 
     try {
-      // Создаём заказ
       const orderResponse = await axios.post(ORDERS_URL, orderData);
       createdOrder = orderResponse.data;
 
-      // Списываем деньги у покупателя
       const updatedBuyer = {
         ...user,
         balance: buyerBalance - totalWithCityExtra,
         numberphone: phone.trim(),
 
-        // Сохраняем домашний адрес пользователя,
-        // а не адрес пункта передачи
         adres: receivingMethod === "home" ? address.trim() : user.adres || "",
       };
 
       await axios.put(`${USERS_URL}/${user.id}`, updatedBuyer);
       buyerUpdated = true;
 
-      // Начисляем деньги продавцу
       const updatedSeller = {
         ...seller,
         balance: sellerBalance + totalWithCityExtra,
@@ -342,7 +319,6 @@ function Checkout() {
       setUser(updatedBuyer);
       setSeller(updatedSeller);
 
-      // Очищаем только корзину этого магазина
       localStorage.removeItem(cartKey);
       setProducts([]);
 
@@ -352,18 +328,15 @@ function Checkout() {
     } catch (error) {
       console.log("Ошибка оформления заказа:", error);
 
-      // Возвращаем баланс продавца при ошибке
       try {
         if (sellerUpdated) {
           await axios.put(`${USERS_URL}/${seller.id}`, seller);
         }
 
-        // Возвращаем баланс покупателя при ошибке
         if (buyerUpdated) {
           await axios.put(`${USERS_URL}/${user.id}`, user);
         }
 
-        // Удаляем созданный заказ при ошибке
         if (createdOrder?.id) {
           await axios.delete(`${ORDERS_URL}/${createdOrder.id}`);
         }
@@ -424,7 +397,6 @@ function Checkout() {
 
         <div className="checkout-layout">
           <div className="checkout-main">
-            {/* ДАННЫЕ ПОКУПАТЕЛЯ */}
             <div className="checkout-card">
               <div className="checkout-card-title">
                 <i className="fa-solid fa-location-dot"></i>
@@ -441,7 +413,6 @@ function Checkout() {
                 />
               </div>
 
-              {/* Выбор места получения */}
               <div className="checkout-input-group">
                 <label>Где хотите получить заказ?</label>
 
@@ -473,7 +444,6 @@ function Checkout() {
                 </div>
               </div>
 
-              {/* Если получение на дом */}
               {receivingMethod === "home" && (
                 <div className="checkout-input-group">
                   <label>Адрес доставки</label>
@@ -486,7 +456,6 @@ function Checkout() {
                 </div>
               )}
 
-              {/* Если получение на пункте передачи */}
               {receivingMethod === "pickup" && (
                 <>
                   <div className="checkout-input-group">
@@ -536,7 +505,6 @@ function Checkout() {
                     </div>
                   )}
 
-                  {/* Самовывоз или доставка */}
                   {selectedPickup && (
                     <div className="checkout-input-group">
                       <label>Как хотите получить заказ?</label>
@@ -570,7 +538,6 @@ function Checkout() {
               )}
             </div>
 
-            {/* ИНФОРМАЦИЯ О МАГАЗИНЕ */}
             <div className="checkout-card">
               <div className="checkout-card-title">
                 <i className="fa-solid fa-store"></i>

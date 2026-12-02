@@ -39,9 +39,6 @@ function Profile() {
 
         if (cancelled) return;
 
-        // Восстанавливаем ID записи MockAPI, если он отсутствует
-        // localStorage.setItem("id", String(currentUser.id));
-
         setUser(currentUser);
       } catch (error) {
         console.error("Ошибка получения пользователя:", error);
@@ -128,7 +125,6 @@ function Profile() {
       </div>
 
       <div className="stylestore-profile-content">
-        {/* Фото и заголовок */}
         <div className="stylestore-profile-user">
           <div className="">
             {" "}
@@ -148,7 +144,6 @@ function Profile() {
           <p>Управление вашим аккаунтом</p>
         </div>
 
-        {/* Данные пользователя */}
         <div className="stylestore-profile-card">
           <div className="stylestore-profile-row">
             <div className="stylestore-profile-icon">

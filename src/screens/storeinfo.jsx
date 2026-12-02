@@ -20,7 +20,6 @@ function Storeinfo() {
 
     const getStoreInfo = async () => {
       try {
-        // Получаем магазин по ID
         const storeResponse = await axios.get(`${BUSINESS_URL}/${id}`);
         const currentStore = storeResponse.data;
 
@@ -36,14 +35,12 @@ function Storeinfo() {
 
         if (cancelled) return;
 
-        // Находим продавца магазина
         const currentSeller = usersResponse.data.find(
           (item) => String(item.id) === String(currentStore.userId),
         );
 
         setSeller(currentSeller || null);
 
-        // Получаем только товары этого магазина
         const storeProducts = productsResponse.data.filter(
           (item) => String(item.userId) === String(currentStore.userId),
         );

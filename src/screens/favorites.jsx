@@ -15,7 +15,6 @@ function Favorites() {
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Получаем пользователя и его избранные товары
   useEffect(() => {
     let cancelled = false;
 
@@ -54,7 +53,6 @@ function Favorites() {
           (item) => String(item.fuid) === uid,
         );
 
-        // Находим товары по productId
         const favoriteProducts = userFavorites
           .map((favorite) => {
             const product = productsResponse.data.find(
@@ -91,7 +89,6 @@ function Favorites() {
     };
   }, [navigate]);
 
-  // Удалить из избранного
   const removeFavorite = async (favorite) => {
     try {
       await axios.delete(`${FAVORITES_URL}/${favorite.id}`);

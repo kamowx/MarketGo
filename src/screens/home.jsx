@@ -54,13 +54,11 @@ function Home() {
         const status = String(order.orderstatus || "").toLowerCase();
         const returnStatus = String(order.returnStatus || "").toLowerCase();
 
-        // Не считаем отклонённые возвраты
         const isRejected =
           status.includes("отклон") || returnStatus.includes("отклон");
 
         if (isRejected) return;
 
-        // Считаем только заказы, в которых действительно оформлен возврат
         const isReturn =
           returnStatus !== "" ||
           status.includes("возврат") ||
@@ -68,7 +66,6 @@ function Home() {
 
         if (!isReturn) return;
 
-        // Заказ с несколькими товарами
         if (Array.isArray(order.products)) {
           order.products.forEach((product) => {
             const productId = String(product.id || product.productId || "");
@@ -124,7 +121,6 @@ function Home() {
 
       const now = new Date();
 
-      // Проверяем окончание продвижения
       const checkedProducts = await Promise.all(
         productsResponse.data.map(async (item) => {
           if (
@@ -205,7 +201,6 @@ function Home() {
         setFavorites((prev) => [...prev, response.data]);
       }
 
-      // Обновляем общую статистику после изменения избранного
       getFavoritesStats();
     } catch (error) {
       console.error("TOGGLE FAVORITE ERROR:", error);

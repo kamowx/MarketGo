@@ -5,6 +5,7 @@ import axios from "axios";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
+const PRODUCTS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/products";
 
 function Stores() {
   const navigate = useNavigate();
@@ -13,10 +14,11 @@ function Stores() {
   const [category, setCategory] = useState("Все");
 
   const [stores, setStores] = useState([]);
+  const [products, setProducts] = useState([]);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Получаем пользователя и все магазины
+  // получаем пользователя магазины и товары
   useEffect(() => {
     let cancelled = false;
 
@@ -30,10 +32,12 @@ function Stores() {
       }
 
       try {
-        const [usersResponse, businessResponse] = await Promise.all([
-          axios.get(USERS_URL),
-          axios.get(BUSINESS_URL),
-        ]);
+        const [usersResponse, businessResponse, productsResponse] =
+          await Promise.all([
+            axios.get(USERS_URL),
+            axios.get(BUSINESS_URL),
+            axios.get(PRODUCTS_URL),
+          ]);
 
         const currentUser = usersResponse.data.find(
           (item) => String(item.uid) === uid,
@@ -56,8 +60,8 @@ function Stores() {
         if (cancelled) return;
 
         setUser(currentUser);
-
         setStores(businessResponse.data);
+        setProducts(productsResponse.data);
       } catch (error) {
         console.error("Ошибка загрузки магазинов:", error);
 
@@ -78,16 +82,34 @@ function Stores() {
     };
   }, [navigate]);
 
-  // Поиск и фильтрация магазинов
-  const filteredStores = stores.filter((store) => {
-    const matchesSearch = (store.name || "")
-      .toLowerCase()
-      .includes(search.toLowerCase());
+  //  активные продвигаемые
+  const getPromotedCount = (store) => {
+    const now = new Date();
 
-    const matchesCategory = category === "Все" || store.category === category;
+    return products.filter((product) => {
+      const isSameSeller = String(product.userId) === String(store.userId);
 
-    return matchesSearch && matchesCategory;
-  });
+      const isPromoted = product.promote === true || product.promote === "true";
+
+      const isPromotionActive =
+        product.promotefinishdate && new Date(product.promotefinishdate) > now;
+
+      return isSameSeller && isPromoted && isPromotionActive;
+    }).length;
+  };
+
+  // фильтрация
+  const filteredStores = stores
+    .filter((store) => {
+      const matchesSearch = (store.name || "")
+        .toLowerCase()
+        .includes(search.toLowerCase());
+
+      const matchesCategory = category === "Все" || store.category === category;
+
+      return matchesSearch && matchesCategory;
+    })
+    .sort((a, b) => getPromotedCount(b) - getPromotedCount(a));
 
   return (
     <div className="stores-page">
@@ -138,36 +160,56 @@ function Stores() {
               <p>Попробуйте изменить поиск или категорию</p>
             </div>
           ) : (
-            filteredStores.map((store) => (
-              <div className="store-card" key={store.id}>
-                <div className="store-card-image">
-                  <img
-                    src={
-                      store.avatar || "https://placehold.co/700x400?text=Store"
-                    }
-                    alt={store.name}
-                  />
-                </div>
+            filteredStores.map((store) => {
+              const promotedCount = getPromotedCount(store);
+              const isVip = promotedCount > 0;
 
-                <div className="store-card-info">
-                  <div className="store-card-name">
-                    <h3>{store.name}</h3>
+              return (
+                <div className="store-card" key={store.id}>
+                  <div className="store-card-image">
+                    <img
+                      src={
+                        store.avatar ||
+                        "https://placehold.co/700x400?text=Store"
+                      }
+                      alt={store.name}
+                    />
+
+                    {isVip && (
+                      <span className="store-vip-label">
+                        <i className="fa-solid fa-bullhorn"></i>
+                        VIP · {promotedCount}
+                      </span>
+                    )}
                   </div>
 
-                  <p>{store.category}</p>
+                  <div className="store-card-info">
+                    <div className="store-card-name">
+                      <h3>{store.name}</h3>
+                    </div>
 
-                  <div className="store-card-address">
-                    <i className="fa-solid fa-location-dot"></i>
-                    {store.adrescompany || "Адрес не указан"}
+                    <p>{store.category}</p>
+
+                    <div className="store-card-address">
+                      <i className="fa-solid fa-location-dot"></i>
+                      {store.adrescompany || "Адрес не указан"}
+                    </div>
+
+                    {isVip && (
+                      <div className="store-promoted-count">
+                        <i className="fa-solid fa-bullhorn"></i>
+                        Продвигаемых товаров: {promotedCount}
+                      </div>
+                    )}
+
+                    <button onClick={() => navigate(`/storeinfo/${store.id}`)}>
+                      Открыть магазин
+                      <i className="fa-solid fa-arrow-right"></i>
+                    </button>
                   </div>
-
-                  <button onClick={() => navigate(`/storeinfo/${store.id}`)}>
-                    Открыть магазин
-                    <i className="fa-solid fa-arrow-right"></i>
-                  </button>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </main>

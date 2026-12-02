@@ -18,7 +18,6 @@ import Stores from "./screens/stores";
 import Product from "./screens/product";
 import Storeinfo from "./screens/storeinfo";
 
-// Новые страницы
 import Cart from "./screens/cart";
 import Checkout from "./screens/checkout";
 
@@ -42,7 +41,6 @@ function App() {
         <Route path="/product/:id" element={<Product />} />
         <Route path="/storeinfo/:id" element={<Storeinfo />} />
 
-        {/* Корзина и оформление заказа */}
         <Route path="/cart/:businessId" element={<Cart />} />
         <Route path="/checkout/:businessId" element={<Checkout />} />
       </Routes>

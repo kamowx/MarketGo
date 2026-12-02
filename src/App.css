@@ -9180,3 +9180,31 @@
   padding: 6px 10px;
   font-size: 12px;
 }
+.store-card-image {
+  position: relative;
+}
+
+.store-vip-label {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #ff2d2d;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 0;
+}
+
+.store-promoted-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  color: #e32626;
+  font-size: 13px;
+  font-weight: 600;
+}

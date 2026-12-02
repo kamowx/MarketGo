@@ -11,7 +11,6 @@ function Cart() {
 
   const [products, setProducts] = useState([]);
 
-  // Города покупателя и продавца
   const [buyerCity, setBuyerCity] = useState("");
   const [sellerCity, setSellerCity] = useState("");
 
@@ -31,7 +30,6 @@ function Cart() {
     }
   };
 
-  // Получаем города покупателя и продавца
   const getCities = async () => {
     try {
       const uid = String(localStorage.getItem("uid") || "").replaceAll('"', "");
@@ -46,15 +44,12 @@ function Cart() {
       const users = usersResponse.data;
       const businesses = businessResponse.data;
 
-      // Находим покупателя
       const buyer = users.find((item) => String(item.uid) === uid);
 
-      // Находим магазин
       const business = businesses.find(
         (item) => String(item.id) === String(businessId),
       );
 
-      // Находим продавца через userId магазина
       const seller = users.find(
         (item) => String(item.id) === String(business?.userId),
       );
@@ -122,16 +117,13 @@ function Cart() {
 
   const deliveryPrice = totalWeight * 100;
 
-  // Проверяем города
   const sameCity =
     buyerCity.trim().toLowerCase() === sellerCity.trim().toLowerCase() &&
     buyerCity.trim() !== "" &&
     sellerCity.trim() !== "";
 
-  // Если города разные, добавляем 100 сом
   const cityExtra = buyerCity && sellerCity && !sameCity ? 100 : 0;
 
-  // Итоговая стоимость товаров с доплатой
   const totalWithCityExtra = totalPrice + cityExtra;
 
   if (!businessId) {
