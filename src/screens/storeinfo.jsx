@@ -27,7 +27,6 @@ function Storeinfo() {
 
         setStore(currentStore);
 
-        // Получаем продавца и товары магазина
         const [usersResponse, productsResponse] = await Promise.all([
           axios.get(USERS_URL),
           axios.get(PRODUCTS_URL),
