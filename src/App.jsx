@@ -17,6 +17,8 @@ import Mybalance from "./screens/mybalance";
 import Stores from "./screens/stores";
 import Product from "./screens/product";
 import Storeinfo from "./screens/storeinfo";
+import Chatseller from "./screens/chatseller";
+import Chatmenu from "./screens/chatmenu";
 
 import Cart from "./screens/cart";
 import Checkout from "./screens/checkout";
@@ -39,7 +41,10 @@ function App() {
         <Route path="/mybalance" element={<Mybalance />} />
         <Route path="/stores" element={<Stores />} />
         <Route path="/product/:id" element={<Product />} />
+        <Route path="/product/:id" element={<Product />} />
         <Route path="/storeinfo/:id" element={<Storeinfo />} />
+        <Route path="/chatseller/:id" element={<Chatseller />} />
+        <Route path="/chatmenu" element={<Chatmenu />} />
 
         <Route path="/cart/:businessId" element={<Cart />} />
         <Route path="/checkout/:businessId" element={<Checkout />} />

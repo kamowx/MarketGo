@@ -774,6 +774,21 @@ function Product() {
               <i className="fa-solid fa-store"></i>
               Магазин: <strong>{product.namecompany}</strong>
             </div>
+
+            <button
+              className="product-chat-button"
+              onClick={() => {
+                if (String(user?.id) === String(product.userId)) {
+                  alert("Нельзя написать самому себе");
+                  return;
+                }
+
+                navigate(`/chatseller/${product.id}`);
+              }}
+            >
+              <i className="fa-regular fa-comment-dots"></i>
+              Написать продавцу
+            </button>
           </div>
         </div>
 

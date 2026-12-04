@@ -200,6 +200,18 @@ function Profile() {
 
         {/* Разделы профиля */}
         <div className="stylestore-profile-actions">
+          <Link to="/chatmenu" className="stylestore-profile-action">
+            <div className="stylestore-action-icon">
+              <i class="fa-solid fa-comment"></i>
+            </div>
+
+            <div>
+              <strong>Message</strong>
+              <span>Ваш чат с продовцами</span>
+            </div>
+
+            <i className="fa-solid fa-chevron-right"></i>
+          </Link>
           <Link to="/mybalance" className="stylestore-profile-action">
             <div className="stylestore-action-icon">
               <i className="fa-solid fa-wallet"></i>
