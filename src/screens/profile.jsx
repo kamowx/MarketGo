@@ -206,7 +206,7 @@ function Profile() {
             </div>
 
             <div>
-              <strong>Message</strong>
+              <strong>Сообщение</strong>
               <span>Ваш чат с продовцами</span>
             </div>
 

@@ -10081,3 +10081,76 @@
     margin-left: 8px;
   }
 }
+.star-item.star-selected .star-label .star-shape {
+  background: green;
+  border-color: green;
+}
+.product-loading {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: #fff;
+  color: #111;
+  font-size: 14px;
+}
+
+.product-loading p {
+  margin: 0;
+}
+
+.product-loading-spinner {
+  width: 42px;
+  height: 42px;
+  border: 4px solid #e5e5e5;
+  border-top-color: #e02020;
+  border-radius: 50%;
+  animation: product-loading-spin 0.8s linear infinite;
+}
+
+@keyframes product-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.product-rating-distribution {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+  max-width: 360px;
+}
+
+.product-rating-row {
+  display: grid;
+  grid-template-columns: 42px 1fr 28px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.product-rating-star {
+  color: #333;
+  white-space: nowrap;
+}
+
+.product-rating-bar {
+  height: 8px;
+  background: #e9e9e9;
+  overflow: hidden;
+}
+
+.product-rating-bar-fill {
+  height: 100%;
+  background: #f5b400;
+  transition: width 0.25s ease;
+}
+
+.product-rating-count {
+  text-align: right;
+  color: #666;
+}

@@ -211,25 +211,28 @@ function Home() {
   // ФИЛЬТРАЦИЯ ТОВАРОВ
   const filteredProducts = products
     .filter((item) => {
+      const matchesStatus = item.status === "Подтвержден";
+
       const matchesCategory = category === "Все" || item.category === category;
 
       const matchesSearch = (item.name || "")
         .toLowerCase()
         .includes(search.toLowerCase());
 
-      return matchesCategory && matchesSearch;
+      return matchesStatus && matchesCategory && matchesSearch;
     })
     .sort((a, b) => Number(b.views || 0) - Number(a.views || 0));
 
   // ПРОДВИГАЕМЫЕ ТОВАРЫ
   const promotedProducts = products.filter(
     (item) =>
+      item.status === "Подтвержден" &&
       (item.promote === true || item.promote === "true") &&
       item.promotefinishdate &&
       new Date(item.promotefinishdate) > new Date(),
   );
 
-  // ПОЛУЧАЕМ ПОЛЬЗОВАТЕЛЯ
+  //  ПОЛЬЗОВАТЕЛЯ
   const getUser = async () => {
     const uid = String(localStorage.getItem("uid") || "").replaceAll('"', "");
 

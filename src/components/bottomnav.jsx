@@ -13,6 +13,11 @@ function Bottomnav() {
       path: "/stores",
     },
     {
+      name: "Сообщение",
+      icon: "fa-solid fa-comment",
+      path: "/chatmenu",
+    },
+    {
       name: "Заказы",
       icon: "fa-solid fa-box",
       path: "/myorders",

@@ -251,6 +251,16 @@ function Product() {
   // Количество оценок
   const reviewsCount = Number(business?.quantityrating || 0);
 
+  const ratingCounts = [1, 2, 3, 4, 5].map((star) => ({
+    star,
+    count: (Array.isArray(business?.allrating)
+      ? business.allrating
+      : []
+    ).filter(
+      (item) => Number(typeof item === "object" ? item.rating : item) === star,
+    ).length,
+  }));
+
   // Рейтинг магазина
   const businessRating =
     reviewsCount > 0 ? Number(business?.rating || 0).toFixed(1) : "Новый";
@@ -298,10 +308,10 @@ function Product() {
         updatedRatings.push(newRating);
       }
 
-      //  количество оценок
+      // количество оценок
       const quantityrating = updatedRatings.length;
 
-      //  сумму оценок
+      // сумму оценок
       const allSum = updatedRatings.reduce(
         (sum, item) => sum + Number(item.rating),
         0,
@@ -323,7 +333,6 @@ function Product() {
       );
 
       setBusiness(response.data);
-      setStarVal("-1");
 
       alert(
         userRatingIndex !== -1
@@ -351,7 +360,7 @@ function Product() {
     try {
       const oldReviews = Array.isArray(business.review) ? business.review : [];
 
-      //  новый отзыв
+      // новый отзыв
       const newReview = {
         firstname:
           user?.firstname || user?.firstName || user?.name || "Покупатель",
@@ -429,7 +438,7 @@ function Product() {
     }
   };
 
-  // Добавление товара в  корзину
+  // Добавление товара в корзину
   const addToCart = () => {
     if (!user) {
       alert("Пользователь не найден");
@@ -509,7 +518,12 @@ function Product() {
   };
 
   if (loading) {
-    return <div className="product-page">Загрузка товара...</div>;
+    return (
+      <div className="product-loading">
+        <div className="product-loading-spinner"></div>
+        <p>Загрузка товара...</p>
+      </div>
+    );
   }
 
   if (!product) {
@@ -600,6 +614,28 @@ function Product() {
               <span>{reviewsCount} оценок</span>
             </div>
 
+            {/* РАСПРЕДЕЛЕНИЕ ОЦЕНОК ОТ 1 ДО 5 */}
+            <div className="product-rating-distribution">
+              {ratingCounts.map(({ star, count }) => (
+                <div className="product-rating-row" key={star}>
+                  <span className="product-rating-star">{star} ★</span>
+
+                  <div className="product-rating-bar">
+                    <div
+                      className="product-rating-bar-fill"
+                      style={{
+                        width: `${
+                          reviewsCount > 0 ? (count / reviewsCount) * 100 : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+
+                  <span className="product-rating-count">{count}</span>
+                </div>
+              ))}
+            </div>
+
             <div className="star-wrap">
               <input
                 className="star"
@@ -614,7 +650,12 @@ function Product() {
               <label className="star-label hidden"></label>
 
               {[1, 2, 3, 4, 5].map((num) => (
-                <span key={num} className="star-item">
+                <span
+                  key={num}
+                  className={`star-item ${
+                    Number(starVal) >= num ? "star-selected" : ""
+                  }`}
+                >
                   <input
                     className="star"
                     checked={starVal === String(num)}
@@ -637,9 +678,7 @@ function Product() {
             </div>
 
             <div id="result">
-              {starVal === "-1"
-                ? "Not Chosen"
-                : `You chose: ${starVal} out of 5.`}
+              {starVal === "-1" ? "Не выбрали" : `Ваш выбор: ${starVal} из 5.`}
             </div>
 
             <button className="product-order-button" onClick={sendRating}>
