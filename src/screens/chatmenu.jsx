@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { translations } from "../language/ChatmenuLanguage";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const PRODUCTS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/products";
@@ -8,6 +9,9 @@ const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
 const CHATS_URL = "https://6b09a6496a4ecd58b007c788.mockapi.io/chats";
 
 function Chatmenu() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
@@ -47,7 +51,7 @@ function Chatmenu() {
         );
 
         if (!currentUser) {
-          alert("Пользователь не найден");
+          alert(t.UserNotFound);
           navigate("/");
           return;
         }
@@ -92,7 +96,7 @@ function Chatmenu() {
               otherUser?.firstName ||
               otherUser?.name ||
               chat.firstname ||
-              "Покупатель";
+              t.Buyer;
 
             avatar = otherUser?.avatar || "";
           } else {
@@ -101,7 +105,7 @@ function Chatmenu() {
               otherUser?.firstname ||
               otherUser?.firstName ||
               otherUser?.name ||
-              "Магазин";
+              t.Store;
 
             avatar = business?.avatar || "";
           }
@@ -111,8 +115,8 @@ function Chatmenu() {
             productId: chat.productId,
             name,
             avatar,
-            productName: product?.name || "Товар",
-            message: lastMessage?.text || "Нет сообщений",
+            productName: product?.name || t.Product,
+            message: lastMessage?.text || t.NoMessages,
             time: lastMessage?.createdAt || chat.createdAt,
             isSeller,
           };
@@ -130,7 +134,7 @@ function Chatmenu() {
         }
       } catch (error) {
         console.log("Ошибка получения чатов:", error);
-        alert("Не удалось загрузить переписки");
+        alert(t.LoadChatsError);
       } finally {
         if (active) {
           setLoading(false);
@@ -149,9 +153,7 @@ function Chatmenu() {
   const deleteChat = async (event, chatId) => {
     event.stopPropagation();
 
-    const confirmed = window.confirm(
-      "Вы действительно хотите удалить эту переписку?",
-    );
+    const confirmed = window.confirm(t.DeleteChatConfirm);
 
     if (!confirmed) return;
 
@@ -172,7 +174,7 @@ function Chatmenu() {
       );
 
       if (!currentUser) {
-        alert("Пользователь не найден");
+        alert(t.UserNotFound);
         navigate("/");
         return;
       }
@@ -185,7 +187,7 @@ function Chatmenu() {
         String(chat.mId) === String(currentUser.id);
 
       if (!isParticipant) {
-        alert("У вас нет доступа к этой переписке");
+        alert(t.NoAccessToChat);
         return;
       }
 
@@ -198,7 +200,7 @@ function Chatmenu() {
       );
     } catch (error) {
       console.log("Ошибка удаления чата:", error);
-      alert("Не удалось удалить переписку");
+      alert(t.DeleteChatError);
     } finally {
       setDeletingId(null);
     }
@@ -246,8 +248,8 @@ function Chatmenu() {
         </button>
 
         <div>
-          <h1>Сообщения</h1>
-          <p>Ваши переписки</p>
+          <h1>{t.Messages}</h1>
+          <p>{t.YourChats}</p>
         </div>
       </header>
 
@@ -257,34 +259,32 @@ function Chatmenu() {
 
           <input
             type="text"
-            placeholder="Поиск чатов..."
+            placeholder={t.SearchChatsPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
         <div className="chatmenu-title">
-          <h2>Все сообщения</h2>
-          <span>{filteredChats.length} чатов</span>
+          <h2>{t.AllMessages}</h2>
+          <span>
+            {filteredChats.length} {t.ChatsCount}
+          </span>
         </div>
 
         <div className="chatmenu-list">
           {loading ? (
             <div className="chatmenu-empty">
               <i className="fa-solid fa-spinner fa-spin"></i>
-              <h3>Загрузка переписок...</h3>
+              <h3>{t.LoadingChats}</h3>
             </div>
           ) : filteredChats.length === 0 ? (
             <div className="chatmenu-empty">
               <i className="fa-regular fa-comments"></i>
 
-              <h3>{search ? "Чаты не найдены" : "Пока нет переписок"}</h3>
+              <h3>{search ? t.ChatsNotFound : t.NoChatsYet}</h3>
 
-              <p>
-                {search
-                  ? "Попробуйте изменить поисковый запрос"
-                  : "Когда вы начнёте общаться, переписки появятся здесь"}
-              </p>
+              <p>{search ? t.TryAnotherSearch : t.StartChatHint}</p>
             </div>
           ) : (
             filteredChats.map((chat) => (
@@ -314,15 +314,15 @@ function Chatmenu() {
                   </div>
 
                   <span className="chatmenu-product-name">
-                    Товар: {chat.productName}
+                    {t.Product}: {chat.productName}
                   </span>
                 </div>
 
                 <button
                   type="button"
                   className="chatmenu-delete"
-                  title="Удалить чат"
-                  aria-label="Удалить чат"
+                  title={t.DeleteChat}
+                  aria-label={t.DeleteChat}
                   disabled={deletingId === chat.id}
                   onClick={(event) => deleteChat(event, chat.id)}
                 >

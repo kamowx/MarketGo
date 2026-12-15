@@ -1,11 +1,15 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { translations } from "../language/OrderstatusLanguage";
 
 const ORDERS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/orders";
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 
 function Orderstatus() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -121,7 +125,7 @@ function Orderstatus() {
       );
 
       if (!currentUser) {
-        alert("Пользователь не найден");
+        alert(t.UserNotFound);
         navigate("/", { replace: true });
         return;
       }
@@ -132,7 +136,7 @@ function Orderstatus() {
         response.data.buyerid || response.data.buyerId || response.data.userId;
 
       if (String(buyerId) !== String(currentUser.id)) {
-        alert("Этот заказ вам не принадлежит");
+        alert(t.NotYourOrder);
         navigate("/myorders", { replace: true });
         return;
       }
@@ -140,7 +144,7 @@ function Orderstatus() {
       setOrder(response.data);
     } catch (error) {
       console.log("Ошибка получения заказа:", error);
-      alert("Не удалось загрузить заказ");
+      alert(t.LoadOrderError);
       setOrder(null);
     } finally {
       setLoading(false);
@@ -161,18 +165,18 @@ function Orderstatus() {
       const freshOrder = orderResponse.data;
 
       if (freshOrder.deliveryPaid === true) {
-        alert("Доставка уже оплачена");
+        alert(t.DeliveryAlreadyPaid);
         setOrder(freshOrder);
         return;
       }
 
       if (freshOrder.deliveryPaymentStatus === "processing") {
-        alert("Оплата уже обрабатывается. Попробуйте обновить страницу.");
+        alert(t.PaymentProcessing);
         return;
       }
 
       if (freshOrder.orderstatus !== "Приехал") {
-        alert("Курьер ещё не отметил прибытие");
+        alert(t.CourierNotArrived);
         setOrder(freshOrder);
         return;
       }
@@ -187,7 +191,7 @@ function Orderstatus() {
         freshOrder.buyerid || freshOrder.buyerId || freshOrder.userId;
 
       if (!buyer || String(buyerId) !== String(buyer.id)) {
-        alert("Не удалось проверить покупателя");
+        alert(t.VerifyBuyerError);
         return;
       }
 
@@ -198,7 +202,7 @@ function Orderstatus() {
       );
 
       if (!courier) {
-        alert("Курьер не найден");
+        alert(t.CourierNotFound);
         return;
       }
 
@@ -210,7 +214,7 @@ function Orderstatus() {
 
       if (buyerBalance < deliveryPrice) {
         alert(
-          `Недостаточно денег на балансе. Нужно ${deliveryPrice} сом, у вас ${buyerBalance} сом.`,
+          `${t.InsufficientBalance} ${t.NeedAmount} ${deliveryPrice} ${t.Som}, ${t.YouHaveAmount} ${buyerBalance} ${t.Som}.`,
         );
         return;
       }
@@ -263,7 +267,7 @@ function Orderstatus() {
         setOrder(completedOrder);
 
         alert(
-          `Заказ получен!\nС покупателя списано: ${deliveryPrice} сом.\nКурьеру начислено: ${deliveryPrice} сом.`,
+          `${t.OrderReceivedAlertTitle}\n${t.ChargedFromBuyer} ${deliveryPrice} ${t.Som}.\n${t.CreditedToCourier} ${deliveryPrice} ${t.Som}.`,
         );
       } catch (paymentError) {
         console.log("Ошибка перевода денег:", paymentError);
@@ -291,7 +295,7 @@ function Orderstatus() {
       }
     } catch (error) {
       console.log("Ошибка получения заказа:", error);
-      alert("Не удалось завершить оплату доставки");
+      alert(t.CompleteDeliveryPaymentError);
     } finally {
       setReceiving(false);
     }
@@ -316,7 +320,7 @@ function Orderstatus() {
       setPickupPoints(points);
     } catch (error) {
       console.log("Ошибка загрузки пунктов передачи:", error);
-      alert("Не удалось загрузить пункты передачи");
+      alert(t.LoadPickupPointsError);
       setShowReturnModal(false);
     } finally {
       setLoadingPickups(false);
@@ -325,17 +329,17 @@ function Orderstatus() {
 
   const createReturn = async () => {
     if (!selectedPickupId) {
-      alert("Выберите пункт передачи");
+      alert(t.SelectPickupPoint);
       return;
     }
 
     if (!returnReason) {
-      alert("Выберите причину возврата");
+      alert(t.SelectReturnReason);
       return;
     }
 
     if (returnReason === "Другая причина" && !customReturnReason.trim()) {
-      alert("Напишите причину возврата");
+      alert(t.WriteReturnReason);
       return;
     }
 
@@ -363,14 +367,14 @@ function Orderstatus() {
         freshOrder.buyerid || freshOrder.buyerId || freshOrder.userId;
 
       if (!buyer || String(buyer.id) !== String(buyerId)) {
-        alert("Не удалось проверить покупателя");
+        alert(t.VerifyBuyerError);
         return;
       }
 
       if (
         !["Получено", "Завершен", "Завершено"].includes(freshOrder.orderstatus)
       ) {
-        alert("Возврат можно оформить только после получения заказа");
+        alert(t.ReturnOnlyAfterReceiving);
         return;
       }
 
@@ -379,7 +383,7 @@ function Orderstatus() {
         freshOrder.returnPaymentStatus === "processing" ||
         freshOrder.returnStatus
       ) {
-        alert("Возврат по этому заказу уже оформлен");
+        alert(t.ReturnAlreadyCreated);
         setOrder(freshOrder);
         setShowReturnModal(false);
         return;
@@ -392,7 +396,7 @@ function Orderstatus() {
       );
 
       if (!pickup) {
-        alert("Пункт передачи не найден");
+        alert(t.PickupPointNotFound);
         return;
       }
 
@@ -410,9 +414,7 @@ function Orderstatus() {
           const storeAmount = Number(store.totalPrice ?? store.price ?? 0);
 
           if (!sellerId || storeAmount <= 0) {
-            throw new Error(
-              "Не удалось определить продавца или сумму одного из магазинов",
-            );
+            throw new Error(t.StoreSellerOrAmountError);
           }
 
           amounts[String(sellerId)] =
@@ -428,7 +430,7 @@ function Orderstatus() {
         const amount = Number(freshOrder.totalPrice ?? freshOrder.price ?? 0);
 
         if (!sellerId || amount <= 0) {
-          alert("Не удалось определить продавца или стоимость товаров");
+          alert(t.SellerOrAmountError);
           return;
         }
 
@@ -447,7 +449,7 @@ function Orderstatus() {
         );
 
         if (!seller) {
-          throw new Error(`Продавец ${item.sellerId} не найден`);
+          throw new Error(`${t.SellerLabel} ${item.sellerId} ${t.NotFoundWord}`);
         }
 
         return {
@@ -509,7 +511,7 @@ function Orderstatus() {
         setShowReturnModal(false);
 
         alert(
-          `Возврат оформлен!\nПокупателю начислено: ${totalRefund.toLocaleString("ru-RU")} сом.\nУ продавца списано: ${totalRefund.toLocaleString("ru-RU")} сом.`,
+          `${t.ReturnSuccessTitle}\n${t.CreditedToBuyer} ${totalRefund.toLocaleString("ru-RU")} ${t.Som}.\n${t.DeductedFromSeller} ${totalRefund.toLocaleString("ru-RU")} ${t.Som}.`,
         );
       } catch (paymentError) {
         console.log("Ошибка возврата денег:", paymentError);
@@ -538,7 +540,7 @@ function Orderstatus() {
       }
     } catch (error) {
       console.log("Ошибка оформления возврата:", error);
-      alert(error.message || "Не удалось оформить возврат");
+      alert(error.message || t.CreateReturnError);
     } finally {
       setReturning(false);
     }
@@ -555,13 +557,13 @@ function Orderstatus() {
       const freshOrder = response.data;
 
       if (freshOrder.orderstatus !== "Отклонено") {
-        alert("Этот возврат уже обработан или отправлен администрации");
+        alert(t.ReturnAlreadyHandled);
         setOrder(freshOrder);
         return;
       }
 
       if (freshOrder.returnPaymentStatus !== "paid") {
-        alert("Не найден подтверждённый возврат денег");
+        alert(t.NoConfirmedRefund);
         return;
       }
 
@@ -585,10 +587,10 @@ function Orderstatus() {
 
       setOrder(updateResponse.data);
 
-      alert("Возврат отправлен на проверку администрации!");
+      alert(t.ReturnSentToAdmin);
     } catch (error) {
       console.log("Ошибка отправки администрации:", error);
-      alert("Не удалось отправить возврат администрации");
+      alert(t.SendToAdminError);
     } finally {
       setReturning(false);
     }
@@ -597,7 +599,7 @@ function Orderstatus() {
   if (loading) {
     return (
       <div className="order-status-page">
-        <div className="order-status-container">Загрузка заказа...</div>
+        <div className="order-status-container">{t.LoadingOrder}</div>
       </div>
     );
   }
@@ -612,14 +614,14 @@ function Orderstatus() {
             </button>
 
             <div>
-              <h1>Мой заказ</h1>
-              <p>Информация о вашей покупке</p>
+              <h1>{t.MyOrder}</h1>
+              <p>{t.PurchaseInfo}</p>
             </div>
           </div>
 
           <div className="order-status-information">
-            <h2>Заказ не найден</h2>
-            <button onClick={() => navigate("/myorders")}>Мои заказы</button>
+            <h2>{t.OrderNotFound}</h2>
+            <button onClick={() => navigate("/myorders")}>{t.MyOrders}</button>
           </div>
         </div>
       </div>
@@ -672,13 +674,13 @@ function Orderstatus() {
   // Определяем этапы возврата
   const returnSteps = [
     {
-      name: "Возврат оформлен",
+      name: t.ReturnSteps.ReturnCreated,
       icon: "fa-solid fa-rotate-left",
       completed: true,
       active: false,
     },
     {
-      name: "Решение продавца",
+      name: t.ReturnSteps.SellerDecision,
       icon: isReturnRejected ? "fa-solid fa-xmark" : "fa-solid fa-store",
       completed:
         isReturnRejected ||
@@ -689,20 +691,20 @@ function Orderstatus() {
       rejected: isReturnRejected || isWaitingAdmin,
     },
     {
-      name: "Проверка администрации",
+      name: t.ReturnSteps.AdminReview,
       icon: "fa-solid fa-shield-halved",
       completed: isWaitingPickup || isReturnCompleted,
       active: isWaitingAdmin,
       skipped: isWaitingPickup || isReturnCompleted,
     },
     {
-      name: "Пункт передачи",
+      name: t.ReturnSteps.PickupPoint,
       icon: "fa-solid fa-box-open",
       completed: isReturnCompleted,
       active: isWaitingPickup,
     },
     {
-      name: "Возврат завершён",
+      name: t.ReturnSteps.ReturnCompleted,
       icon: "fa-solid fa-circle-check",
       completed: isReturnCompleted,
       active: isReturnCompleted,
@@ -718,8 +720,8 @@ function Orderstatus() {
           </button>
 
           <div>
-            <h1>Мой заказ</h1>
-            <p>Информация о вашей покупке</p>
+            <h1>{t.MyOrder}</h1>
+            <p>{t.PurchaseInfo}</p>
           </div>
         </div>
 
@@ -730,26 +732,32 @@ function Orderstatus() {
             </div>
 
             <div className="order-status-product-info">
-              <span className="order-status-label">ЗАКАЗ № {order.id}</span>
+              <span className="order-status-label">
+                {t.OrderLabel} {order.id}
+              </span>
               <h2>{item.name || item.title}</h2>
 
               <div className="order-status-details">
                 <p>
-                  Цвет: <strong>{item.color || "—"}</strong>
+                  {t.Color}: <strong>{item.color || "—"}</strong>
                 </p>
 
                 <p>
-                  Размер: <strong>{item.size || "—"}</strong>
+                  {t.Size}: <strong>{item.size || "—"}</strong>
                 </p>
 
                 <p>
-                  Количество: <strong>{item.quantity || 1} шт.</strong>
-                </p>
-
-                <p>
-                  Вес:{" "}
+                  {t.Quantity}:{" "}
                   <strong>
-                    {Number(item.weight || 0) * Number(item.quantity || 1)} кг
+                    {item.quantity || 1} {t.Pieces}
+                  </strong>
+                </p>
+
+                <p>
+                  {t.Weight}:{" "}
+                  <strong>
+                    {Number(item.weight || 0) * Number(item.quantity || 1)}{" "}
+                    {t.Kg}
                   </strong>
                 </p>
               </div>
@@ -758,7 +766,7 @@ function Orderstatus() {
                 {(
                   Number(item.price || 0) * Number(item.quantity || 1)
                 ).toLocaleString("ru-RU")}{" "}
-                сом
+                {t.Som}
               </h3>
             </div>
           </div>
@@ -768,11 +776,17 @@ function Orderstatus() {
         <div className="order-status-progress-card">
           <div className="order-status-title">
             <div>
-              <span>{isReturnFlow ? "ВОЗВРАТ ТОВАРА" : "ДОСТАВКА"}</span>
-              <h2>{isReturnFlow ? "Статус возврата" : "Статус заказа"}</h2>
+              <span>
+                {isReturnFlow ? t.ProductReturnLabel : t.DeliveryLabel}
+              </span>
+              <h2>
+                {isReturnFlow ? t.ReturnStatusTitle : t.OrderStatusTitle}
+              </h2>
             </div>
 
-            <div className="order-status-current">{order.orderstatus}</div>
+            <div className="order-status-current">
+              {t.StatusNames[order.orderstatus] || order.orderstatus}
+            </div>
           </div>
 
           {/* КРУГОВАЯ ШКАЛА ВОЗВРАТА */}
@@ -826,8 +840,8 @@ function Orderstatus() {
                       className={active || completed ? "step-text-active" : ""}
                     >
                       {item.name}
-                      {rejected && index === 1 ? " · Отклонено" : ""}
-                      {item.skipped ? " · Не требуется" : ""}
+                      {rejected && index === 1 ? t.RejectedSuffix : ""}
+                      {item.skipped ? t.NotRequiredSuffix : ""}
                     </p>
                   </div>
                 );
@@ -867,7 +881,7 @@ function Orderstatus() {
                     <p
                       className={active || completed ? "step-text-active" : ""}
                     >
-                      {item.name}
+                      {t.StatusNames[item.name] || item.name}
                     </p>
                   </div>
                 );
@@ -884,21 +898,23 @@ function Orderstatus() {
             disabled={receiving || order.deliveryPaid}
           >
             <i className="fa-solid fa-box-open"></i>
-            {receiving ? "Оплата..." : `Получить заказ · ${deliveryPrice} сом`}
+            {receiving
+              ? t.Paying
+              : `${t.ReceiveOrder} · ${deliveryPrice} ${t.Som}`}
           </button>
         )}
 
         {order.orderstatus === "Получено" && (
           <div className="order-status-received">
             <i className="fa-solid fa-circle-check"></i>
-            Вы получили заказ! Доставка оплачена.
+            {t.OrderReceivedBanner}
           </div>
         )}
 
         {order.orderstatus === "Завершен" && (
           <div className="order-status-received">
             <i className="fa-solid fa-circle-check"></i>
-            Заказ завершён
+            {t.OrderCompletedBanner}
           </div>
         )}
 
@@ -909,7 +925,7 @@ function Orderstatus() {
             onClick={openReturnModal}
           >
             <i className="fa-solid fa-rotate-left"></i>
-            Оформить возврат
+            {t.RequestReturn}
           </button>
         )}
 
@@ -921,13 +937,10 @@ function Orderstatus() {
                 className="fa-solid fa-circle-xmark"
                 style={{ color: "#dc3545", marginRight: "8px" }}
               ></i>
-              Продавец отклонил возврат
+              {t.SellerRejectedReturn}
             </h2>
 
-            <p>
-              Вы можете отправить отказ продавца на дополнительную проверку
-              администрации.
-            </p>
+            <p>{t.SellerRejectedReturnDesc}</p>
 
             <button
               className="order-status-receive-button"
@@ -935,9 +948,7 @@ function Orderstatus() {
               disabled={returning}
             >
               <i className="fa-solid fa-shield-halved"></i>
-              {returning
-                ? "Отправка..."
-                : "Отправить на проверку администрации"}
+              {returning ? t.Sending : t.SendToAdminReview}
             </button>
           </div>
         )}
@@ -946,7 +957,7 @@ function Orderstatus() {
         {isWaitingAdmin && (
           <div className="order-status-received">
             <i className="fa-solid fa-shield-halved"></i>
-            Возврат отправлен администрации. Ожидайте решения.
+            {t.WaitingAdminBanner}
           </div>
         )}
 
@@ -954,11 +965,12 @@ function Orderstatus() {
         {isWaitingPickup && (
           <div className="order-status-received">
             <i className="fa-solid fa-box-open"></i>
-            Продавец принял возврат. Ожидается передача товара в пункт передачи.
+            {t.WaitingPickupBanner1}
             <br />
-            Пункт передачи: {order.returnPickupName || "выбран"}.
+            {t.PickupPointLabel}{" "}
+            {order.returnPickupName || t.PickupPointSelected}.
             <br />
-            Адрес: {order.returnPickupAddress || "—"}
+            {t.AddressLabel} {order.returnPickupAddress || "—"}
           </div>
         )}
 
@@ -966,7 +978,7 @@ function Orderstatus() {
         {isReturnCompleted && (
           <div className="order-status-received">
             <i className="fa-solid fa-circle-check"></i>
-            Возврат завершён! Деньги уже возвращены на ваш баланс.
+            {t.ReturnCompletedBanner}
           </div>
         )}
 
@@ -974,100 +986,106 @@ function Orderstatus() {
         {order.orderstatus === "Ожидание возврата подтверждения продавец" && (
           <div className="order-status-received">
             <i className="fa-solid fa-clock"></i>
-            Возврат оформлен. Деньги возвращены на ваш баланс. Ожидайте решения
-            продавца.
+            {t.ReturnWaitingSellerBanner}
           </div>
         )}
 
         {/* ИНФОРМАЦИЯ О ЗАКАЗЕ */}
         <div className="order-status-information">
-          <h2>Информация о заказе</h2>
+          <h2>{t.OrderInformation}</h2>
 
           <div className="order-status-info-row">
-            <span>Номер заказа</span>
+            <span>{t.OrderNumber}</span>
             <strong>{order.id}</strong>
           </div>
 
           <div className="order-status-info-row">
-            <span>Дата заказа</span>
+            <span>{t.OrderDate}</span>
             <strong>{orderDate}</strong>
           </div>
 
           <div className="order-status-info-row">
-            <span>Магазин</span>
+            <span>{t.Store}</span>
             <strong>{order.namecompany || "—"}</strong>
           </div>
 
           <div className="order-status-info-row">
-            <span>Адрес магазина</span>
+            <span>{t.StoreAddress}</span>
             <strong>{order.adrescompany || "—"}</strong>
           </div>
 
           <div className="order-status-info-row">
-            <span>Телефон магазина</span>
+            <span>{t.StorePhone}</span>
             <strong>{order.numberphonecompany || "—"}</strong>
           </div>
 
           <div className="order-status-info-row">
-            <span>Адрес доставки</span>
+            <span>{t.DeliveryAddress}</span>
             <strong>{order.adres || "—"}</strong>
           </div>
 
           <div className="order-status-info-row">
-            <span>Телефон покупателя</span>
+            <span>{t.BuyerPhone}</span>
             <strong>{order.numberphone || "—"}</strong>
           </div>
 
           <div className="order-status-info-row">
-            <span>Общий вес</span>
-            <strong>{totalWeight} кг</strong>
+            <span>{t.TotalWeight}</span>
+            <strong>
+              {totalWeight} {t.Kg}
+            </strong>
           </div>
 
           <div className="order-status-info-row">
-            <span>Цена доставки (100 сом/кг)</span>
-            <strong>{deliveryPrice.toLocaleString("ru-RU")} сом</strong>
+            <span>{t.DeliveryPriceLabel}</span>
+            <strong>
+              {deliveryPrice.toLocaleString("ru-RU")} {t.Som}
+            </strong>
           </div>
 
           <div className="order-status-info-row">
-            <span>Статус оплаты доставки</span>
-            <strong>{order.deliveryPaid ? "Оплачено" : "Не оплачено"}</strong>
+            <span>{t.DeliveryPaymentStatus}</span>
+            <strong>{order.deliveryPaid ? t.Paid : t.Unpaid}</strong>
           </div>
 
           <div className="order-status-info-row">
-            <span>Способ оплаты товаров</span>
-            <strong>Мой баланс</strong>
+            <span>{t.PaymentMethod}</span>
+            <strong>{t.MyBalance}</strong>
           </div>
 
           {order.returnReason && (
             <div className="order-status-info-row">
-              <span>Причина возврата</span>
-              <strong>{order.returnReason}</strong>
-            </div>
-          )}
-
-          {order.returnPaymentStatus === "paid" && (
-            <div className="order-status-info-row">
-              <span>Статус возврата денег</span>
-              <strong>Деньги возвращены</strong>
-            </div>
-          )}
-
-          {order.returnPaymentStatus === "paid" && (
-            <div className="order-status-info-row">
-              <span>Сумма возврата</span>
+              <span>{t.ReturnReasonLabel}</span>
               <strong>
-                {Number(order.returnAmount || 0).toLocaleString("ru-RU")} сом
+                {t.ReturnReasons[order.returnReason] || order.returnReason}
+              </strong>
+            </div>
+          )}
+
+          {order.returnPaymentStatus === "paid" && (
+            <div className="order-status-info-row">
+              <span>{t.RefundStatus}</span>
+              <strong>{t.MoneyReturned}</strong>
+            </div>
+          )}
+
+          {order.returnPaymentStatus === "paid" && (
+            <div className="order-status-info-row">
+              <span>{t.RefundAmount}</span>
+              <strong>
+                {Number(order.returnAmount || 0).toLocaleString("ru-RU")}{" "}
+                {t.Som}
               </strong>
             </div>
           )}
 
           <div className="order-status-info-row total">
-            <span>Итого за товары</span>
+            <span>{t.TotalForProducts}</span>
             <strong>
               {Number(order.totalPrice ?? order.price ?? 0).toLocaleString(
                 "ru-RU",
               )}{" "}
-              сом
+              {t.Som}
             </strong>
           </div>
         </div>
@@ -1085,8 +1103,8 @@ function Orderstatus() {
           >
             <div className="pickup-order-modal-header">
               <div>
-                <span>ВОЗВРАТ ТОВАРА</span>
-                <h2>Выберите пункт передачи</h2>
+                <span>{t.ProductReturnLabel}</span>
+                <h2>{t.SelectPickupPointTitle}</h2>
               </div>
 
               <button
@@ -1099,14 +1117,12 @@ function Orderstatus() {
             </div>
 
             <div className="pickup-order-modal-body">
-              <p>
-                После оформления возврата деньги сразу поступят на ваш баланс.
-              </p>
+              <p>{t.ReturnModalNote}</p>
 
               {/* ПРИЧИНА ВОЗВРАТА */}
               <div style={{ marginBottom: "20px" }}>
                 <h3 style={{ fontSize: "16px", marginBottom: "12px" }}>
-                  Почему вы хотите вернуть товар?
+                  {t.WhyReturnQuestion}
                 </h3>
 
                 {returnReasons.map((reason) => (
@@ -1137,7 +1153,7 @@ function Orderstatus() {
                       }}
                     />
 
-                    <span>{reason}</span>
+                    <span>{t.ReturnReasons[reason] || reason}</span>
                   </label>
                 ))}
 
@@ -1145,7 +1161,7 @@ function Orderstatus() {
                   <textarea
                     value={customReturnReason}
                     onChange={(e) => setCustomReturnReason(e.target.value)}
-                    placeholder="Напишите свою причину возврата..."
+                    placeholder={t.CustomReasonPlaceholder}
                     rows="4"
                     style={{
                       width: "100%",
@@ -1162,9 +1178,9 @@ function Orderstatus() {
 
               {/* ВЫБОР ПУНКТА ПЕРЕДАЧИ */}
               {loadingPickups ? (
-                <p>Загрузка пунктов передачи...</p>
+                <p>{t.LoadingPickupPoints}</p>
               ) : pickupPoints.length === 0 ? (
-                <p>Пункты передачи пока не найдены.</p>
+                <p>{t.NoPickupPointsFound}</p>
               ) : (
                 <div>
                   {pickupPoints.map((pickup) => (
@@ -1193,10 +1209,10 @@ function Orderstatus() {
                         <strong>
                           {pickup.namecompany ||
                             pickup.firstname ||
-                            `Пункт передачи №${pickup.id}`}
+                            `${t.PickupPointNumber}${pickup.id}`}
                         </strong>
                         <br />
-                        {pickup.adres || "Адрес не указан"}
+                        {pickup.adres || t.AddressNotSpecified}
                       </span>
                     </label>
                   ))}
@@ -1211,7 +1227,7 @@ function Orderstatus() {
                 }
               >
                 <i className="fa-solid fa-rotate-left"></i>
-                {returning ? "Оформление возврата..." : "Подтвердить возврат"}
+                {returning ? t.CreatingReturn : t.ConfirmReturn}
               </button>
             </div>
           </div>

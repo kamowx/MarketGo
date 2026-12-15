@@ -1,6 +1,10 @@
 import { useNavigate } from "react-router-dom";
+import { translations } from "../language/MybalanceLanguage";
 
 function Mybalance() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
 
   return (
@@ -8,13 +12,13 @@ function Mybalance() {
       <div className="balance-container">
         <button className="balance-back" onClick={() => navigate(-1)}>
           <i className="fa-solid fa-arrow-left"></i>
-          Назад
+          {t.Back}
         </button>
 
         <div className="balance-heading">
-          <p>MARKETGO WALLET</p>
-          <h1>Мой баланс</h1>
-          <span>Управляйте своими средствами</span>
+          <p>{t.WalletSubtitle}</p>
+          <h1>{t.MyBalance}</h1>
+          <span>{t.ManageFunds}</span>
         </div>
 
         <div className="balance-card">
@@ -35,8 +39,8 @@ function Mybalance() {
 
           <div className="balance-card-bottom">
             <div>
-              <span>ВЛАДЕЛЕЦ КАРТЫ</span>
-              <strong>MARKETGO USER</strong>
+              <span>{t.CardHolder}</span>
+              <strong>{t.CardUser}</strong>
             </div>
             <div className="visa-logo">VISA</div>
           </div>
@@ -44,7 +48,7 @@ function Mybalance() {
 
         <div className="balance-amount-card">
           <div>
-            <p>ДОСТУПНЫЙ БАЛАНС</p>
+            <p>{t.AvailableBalance}</p>
             <h2></h2>
           </div>
           <div className="balance-wallet-icon">
@@ -54,21 +58,21 @@ function Mybalance() {
 
         <button className="balance-add-button">
           <i className="fa-solid fa-plus"></i>
-          Пополнить баланс
+          {t.TopUpBalance}
         </button>
 
         <div className="balance-history">
-          <h3>Последние операции</h3>
+          <h3>{t.RecentOperations}</h3>
 
           <div className="balance-operation">
             <div className="balance-operation-icon">
               <i className="fa-solid fa-plus"></i>
             </div>
             <div>
-              <strong>Пополнение баланса</strong>
-              <span>05 ноября 2026</span>
+              <strong>{t.BalanceTopUp}</strong>
+              <span>{t.TopUpDate}</span>
             </div>
-            <b>+5 000 сом</b>
+            <b>+5 000 {t.Som}</b>
           </div>
 
           <div className="balance-operation">
@@ -76,10 +80,10 @@ function Mybalance() {
               <i className="fa-solid fa-bag-shopping"></i>
             </div>
             <div>
-              <strong>Покупка товара</strong>
-              <span>03 ноября 2026</span>
+              <strong>{t.ProductPurchase}</strong>
+              <span>{t.PurchaseDate}</span>
             </div>
-            <b className="balance-minus">−2 800 сом</b>
+            <b className="balance-minus">−2 800 {t.Som}</b>
           </div>
         </div>
       </div>

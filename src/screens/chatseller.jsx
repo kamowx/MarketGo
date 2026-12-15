@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { translations } from "../language/ChatsellerLanguage";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const PRODUCTS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/products";
@@ -8,6 +9,9 @@ const CHATS_URL = "https://6b09a6496a4ecd58b007c788.mockapi.io/chats";
 const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
 
 function ChatSeller() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -103,7 +107,7 @@ function ChatSeller() {
         );
 
         if (!currentUser) {
-          alert("Пользователь не найден");
+          alert(t.UserNotFound);
           navigate("/");
           return;
         }
@@ -113,7 +117,7 @@ function ChatSeller() {
         );
 
         if (!seller) {
-          alert("Продавец не найден");
+          alert(t.SellerNotFound);
           navigate(-1);
           return;
         }
@@ -139,7 +143,7 @@ function ChatSeller() {
           existingChat = sellerChats[0] || null;
 
           if (!existingChat) {
-            alert("Переписка ещё не создана покупателем");
+            alert(t.ChatNotCreatedByBuyer);
             navigate(-1);
             return;
           }
@@ -147,13 +151,13 @@ function ChatSeller() {
 
         if (existingChat) {
           if (!isChatParticipant(existingChat, currentUser.id)) {
-            alert("У вас нет доступа к этой переписке");
+            alert(t.NoAccessToChat);
             navigate(-1);
             return;
           }
 
           if (String(existingChat.productId) !== String(currentProduct.id)) {
-            alert("Неверная переписка");
+            alert(t.WrongChat);
             navigate(-1);
             return;
           }
@@ -213,7 +217,7 @@ function ChatSeller() {
         setMessages(loadedMessages);
       } catch (error) {
         console.log("Ошибка загрузки чата:", error);
-        alert("Не удалось открыть чат");
+        alert(t.LoadChatError);
         navigate(-1);
       } finally {
         if (active) setLoading(false);
@@ -251,7 +255,7 @@ function ChatSeller() {
       const uid = localStorage.getItem("uid")?.replaceAll('"', "");
 
       if (!uid || String(user.uid).replaceAll('"', "") !== String(uid)) {
-        alert("Вы не авторизованы");
+        alert(t.NotAuthorized);
         navigate("/");
         return;
       }
@@ -265,7 +269,7 @@ function ChatSeller() {
       );
 
       if (!verifiedUser) {
-        alert("Пользователь не подтверждён");
+        alert(t.UserNotVerified);
         navigate("/");
         return;
       }
@@ -277,7 +281,7 @@ function ChatSeller() {
         !isChatParticipant(actualChat, verifiedUser.id) ||
         String(actualChat.productId) !== String(product.id)
       ) {
-        alert("У вас нет доступа к этой переписке");
+        alert(t.NoAccessToChat);
         navigate(-1);
         return;
       }
@@ -286,7 +290,7 @@ function ChatSeller() {
         String(actualChat.userId) !== String(chatRecord.userId) ||
         String(actualChat.mId) !== String(chatRecord.mId)
       ) {
-        alert("Данные участников переписки изменились");
+        alert(t.ParticipantsChanged);
         navigate(-1);
         return;
       }
@@ -318,7 +322,7 @@ function ChatSeller() {
       cancelEditMessage();
     } catch (error) {
       console.log("Ошибка редактирования сообщения:", error);
-      alert("Не удалось изменить сообщение");
+      alert(t.UpdateMessageError);
     } finally {
       setMessageActionLoading(false);
     }
@@ -327,7 +331,7 @@ function ChatSeller() {
   const deleteMessage = async (messageId) => {
     if (!chatRecord || messageActionLoading) return;
 
-    if (!window.confirm("Удалить это сообщение?")) return;
+    if (!window.confirm(t.DeleteMessageConfirm)) return;
 
     try {
       setMessageActionLoading(true);
@@ -335,7 +339,7 @@ function ChatSeller() {
       const uid = localStorage.getItem("uid")?.replaceAll('"', "");
 
       if (!uid || String(user.uid).replaceAll('"', "") !== String(uid)) {
-        alert("Вы не авторизованы");
+        alert(t.NotAuthorized);
         navigate("/");
         return;
       }
@@ -349,7 +353,7 @@ function ChatSeller() {
       );
 
       if (!verifiedUser) {
-        alert("Пользователь не подтверждён");
+        alert(t.UserNotVerified);
         navigate("/");
         return;
       }
@@ -361,7 +365,7 @@ function ChatSeller() {
         !isChatParticipant(actualChat, verifiedUser.id) ||
         String(actualChat.productId) !== String(product.id)
       ) {
-        alert("У вас нет доступа к этой переписке");
+        alert(t.NoAccessToChat);
         navigate(-1);
         return;
       }
@@ -370,7 +374,7 @@ function ChatSeller() {
         String(actualChat.userId) !== String(chatRecord.userId) ||
         String(actualChat.mId) !== String(chatRecord.mId)
       ) {
-        alert("Данные участников переписки изменились");
+        alert(t.ParticipantsChanged);
         navigate(-1);
         return;
       }
@@ -405,7 +409,7 @@ function ChatSeller() {
       }
     } catch (error) {
       console.log("Ошибка удаления сообщения:", error);
-      alert("Не удалось удалить сообщение");
+      alert(t.DeleteMessageError);
     } finally {
       setMessageActionLoading(false);
     }
@@ -422,7 +426,7 @@ function ChatSeller() {
       const uid = localStorage.getItem("uid")?.replaceAll('"', "");
 
       if (!uid || String(user.uid).replaceAll('"', "") !== String(uid)) {
-        alert("Вы не авторизованы");
+        alert(t.NotAuthorized);
         navigate("/");
         return;
       }
@@ -436,7 +440,7 @@ function ChatSeller() {
       );
 
       if (!verifiedUser) {
-        alert("Пользователь не подтверждён");
+        alert(t.UserNotVerified);
         navigate("/");
         return;
       }
@@ -458,13 +462,13 @@ function ChatSeller() {
         const actualChat = chatResponse.data;
 
         if (!isChatParticipant(actualChat, verifiedUser.id)) {
-          alert("У вас нет доступа к этой переписке");
+          alert(t.NoAccessToChat);
           navigate(-1);
           return;
         }
 
         if (String(actualChat.productId) !== String(product.id)) {
-          alert("Эта переписка относится к другому товару");
+          alert(t.ChatForAnotherProduct);
           navigate(-1);
           return;
         }
@@ -473,7 +477,7 @@ function ChatSeller() {
           String(actualChat.userId) !== String(chatRecord.userId) ||
           String(actualChat.mId) !== String(chatRecord.mId)
         ) {
-          alert("Данные участников переписки изменились");
+          alert(t.ParticipantsChanged);
           navigate(-1);
           return;
         }
@@ -499,7 +503,7 @@ function ChatSeller() {
         });
       } else {
         if (String(verifiedUser.id) === String(product.userId)) {
-          alert("Продавец не может создать переписку самому себе");
+          alert(t.SellerCannotMessageSelf);
           return;
         }
 
@@ -535,7 +539,7 @@ function ChatSeller() {
       setMessage("");
     } catch (error) {
       console.log("Ошибка отправки сообщения:", error);
-      alert("Не удалось отправить сообщение");
+      alert(t.SendMessageError);
     } finally {
       setSending(false);
     }
@@ -563,18 +567,18 @@ function ChatSeller() {
   const getAvatar = (person) => person?.avatar || "";
 
   if (loading) {
-    return <div className="chatseller-page">Загрузка чата...</div>;
+    return <div className="chatseller-page">{t.LoadingChat}</div>;
   }
 
   if (!product || !user) {
-    return <div className="chatseller-page">Не удалось загрузить чат</div>;
+    return <div className="chatseller-page">{t.LoadChatFailed}</div>;
   }
 
   const isSeller = String(user.id) === String(product.userId);
 
   const counterpartName = getUserName(
     counterpart,
-    isSeller ? "Покупатель" : "Продавец",
+    isSeller ? t.Buyer : t.Seller,
   );
 
   const counterpartAvatar = getAvatar(counterpart);
@@ -600,7 +604,7 @@ function ChatSeller() {
 
         <div className="chatseller-header-info">
           <h1>{counterpartName}</h1>
-          <p>{isSeller ? "Покупатель" : "Продавец"}</p>
+          <p>{isSeller ? t.Buyer : t.Seller}</p>
         </div>
       </header>
 
@@ -615,23 +619,27 @@ function ChatSeller() {
           </div>
 
           <div className="chatseller-product-info">
-            <span className="chatseller-product-label">Товар</span>
+            <span className="chatseller-product-label">{t.Product}</span>
             <h2>{product.name}</h2>
 
             <strong>
-              {Number(product.price || 0).toLocaleString("ru-RU")} сом
+              {Number(product.price || 0).toLocaleString("ru-RU")} {t.Som}
             </strong>
 
-            <p>ID товара: {product.id}</p>
+            <p>
+              {t.ProductId}: {product.id}
+            </p>
           </div>
         </section>
 
         <section className="chatseller-chat">
           <div className="chatseller-chat-heading">
-            <h2>Переписка</h2>
+            <h2>{t.Chat}</h2>
 
             <span>
-              {messages.length ? `${messages.length} сообщений` : "Новый чат"}
+              {messages.length
+                ? `${messages.length} ${t.MessagesCount}`
+                : t.NewChat}
             </span>
           </div>
 
@@ -639,7 +647,7 @@ function ChatSeller() {
             {messages.length === 0 ? (
               <div className="chatseller-empty">
                 <i className="fa-regular fa-comments"></i>
-                <p>Напишите первое сообщение</p>
+                <p>{t.WriteFirstMessage}</p>
               </div>
             ) : (
               messages.map((item, index) => {
@@ -649,7 +657,7 @@ function ChatSeller() {
 
                 const senderName = getUserName(
                   sender,
-                  isMyMessage ? "Вы" : counterpartName,
+                  isMyMessage ? t.You : counterpartName,
                 );
 
                 const senderAvatar = getAvatar(sender);
@@ -695,7 +703,7 @@ function ChatSeller() {
                                 !editText.trim() || messageActionLoading
                               }
                             >
-                              Сохранить
+                              {t.Save}
                             </button>
 
                             <button
@@ -703,7 +711,7 @@ function ChatSeller() {
                               onClick={cancelEditMessage}
                               disabled={messageActionLoading}
                             >
-                              Отмена
+                              {t.Cancel}
                             </button>
                           </div>
                         </div>
@@ -713,11 +721,11 @@ function ChatSeller() {
                             item.deleted ? "chatseller-deleted-text" : ""
                           }
                         >
-                          {item.text}
+                          {item.deleted ? t.MessageDeleted : item.text}
                           {item.edited && !item.deleted && (
                             <span className="chatseller-edited-label">
                               {" "}
-                              (изменено)
+                              {t.Edited}
                             </span>
                           )}
                         </p>
@@ -732,7 +740,7 @@ function ChatSeller() {
                               item.read ? "is-read" : ""
                             }`}
                           >
-                            {item.read ? "Просмотрено" : "Не прочитано"}
+                            {item.read ? t.Read : t.Unread}
                           </span>
                         )}
 
@@ -745,7 +753,7 @@ function ChatSeller() {
                                 onClick={() => startEditMessage(item)}
                                 disabled={messageActionLoading}
                               >
-                                Изменить
+                                {t.Edit}
                               </button>
 
                               <button
@@ -753,7 +761,7 @@ function ChatSeller() {
                                 onClick={() => deleteMessage(item.id)}
                                 disabled={messageActionLoading}
                               >
-                                Удалить
+                                {t.Delete}
                               </button>
                             </span>
                           )}
@@ -774,7 +782,7 @@ function ChatSeller() {
           >
             <input
               type="text"
-              placeholder="Напишите сообщение..."
+              placeholder={t.MessagePlaceholder}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               disabled={sending}
@@ -782,7 +790,7 @@ function ChatSeller() {
 
             <button
               type="submit"
-              aria-label="Отправить сообщение"
+              aria-label={t.SendMessage}
               disabled={!message.trim() || sending}
             >
               <i className="fa-solid fa-paper-plane"></i>

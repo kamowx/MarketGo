@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { translations } from "../language/EditprofileLanguage";
 
 const USER_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 
 function Editprofile() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
 
   const [user, setUser] = useState(null);
@@ -27,7 +31,7 @@ function Editprofile() {
       let uid = localStorage.getItem("uid");
 
       if (!uid) {
-        alert("Сначала войдите в аккаунт");
+        alert(t.SignInFirst);
         navigate("/signin");
         return;
       }
@@ -43,7 +47,7 @@ function Editprofile() {
       );
 
       if (!currentUser) {
-        alert("Пользователь не найден");
+        alert(t.UserNotFound);
         navigate("/signin");
         return;
       }
@@ -65,7 +69,7 @@ function Editprofile() {
       setPhotoInput(currentUser.avatar || "");
     } catch (error) {
       console.error("Ошибка загрузки профиля:", error);
-      alert("Не удалось загрузить данные");
+      alert(t.LoadDataError);
     } finally {
       setLoading(false);
     }
@@ -83,12 +87,12 @@ function Editprofile() {
       !email.trim() ||
       !city.trim()
     ) {
-      alert("Заполните все обязательные поля");
+      alert(t.FillRequiredFields);
       return;
     }
 
     if (!user) {
-      alert("Пользователь не найден");
+      alert(t.UserNotFound);
       return;
     }
 
@@ -102,7 +106,7 @@ function Editprofile() {
       );
 
       if (emailExists) {
-        alert("Этот email уже используется");
+        alert(t.EmailExists);
         return;
       }
 
@@ -111,7 +115,7 @@ function Editprofile() {
       );
 
       if (phoneExists) {
-        alert("Этот номер телефона уже используется");
+        alert(t.PhoneExists);
         return;
       }
 
@@ -126,11 +130,11 @@ function Editprofile() {
         avatar: photo,
       });
 
-      alert("Профиль успешно обновлён");
+      alert(t.ProfileUpdated);
       navigate("/profile");
     } catch (error) {
       console.error("Ошибка сохранения профиля:", error);
-      alert("Не удалось сохранить изменения");
+      alert(t.SaveError);
     }
   };
 
@@ -145,7 +149,7 @@ function Editprofile() {
   };
 
   if (loading) {
-    return <div className="edit-profile-loading">Загрузка...</div>;
+    return <div className="edit-profile-loading">{t.Loading}</div>;
   }
 
   return (
@@ -160,14 +164,14 @@ function Editprofile() {
         </button>
 
         <div className="edit-profile-header">
-          <h2>Редактировать профиль</h2>
-          <p>Измените информацию своего аккаунта</p>
+          <h2>{t.EditProfile}</h2>
+          <p>{t.EditAccountInfo}</p>
         </div>
 
         <div className="edit-profile-avatar">
           <div className="edit-profile-avatar-img">
             {photo ? (
-              <img src={photo} alt="Фото профиля" />
+              <img src={photo} alt={t.ProfilePhotoAlt} />
             ) : (
               <i className="fa-solid fa-user"></i>
             )}
@@ -178,73 +182,73 @@ function Editprofile() {
             className="edit-photo-btn"
             onClick={openPhotoModal}
           >
-            Изменить фотографию
+            {t.ChangePhoto}
           </button>
         </div>
         <div className="edit-profile-form">
-          <h3>Личная информация</h3>
+          <h3>{t.PersonalInfo}</h3>
           <div className="edit-profile-row">
             <div className="edit-profile-field">
-              <label>Имя</label>
+              <label>{t.FirstName}</label>
               <input
                 type="text"
-                placeholder="Введите имя"
+                placeholder={t.FirstNamePlaceholder}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
 
             <div className="edit-profile-field">
-              <label>Фамилия</label>
+              <label>{t.LastName}</label>
               <input
                 type="text"
-                placeholder="Введите фамилию"
+                placeholder={t.LastNamePlaceholder}
                 value={surname}
                 onChange={(e) => setSurname(e.target.value)}
               />
             </div>
 
             <div className="edit-profile-field">
-              <label>Номер телефона</label>
+              <label>{t.PhoneNumber}</label>
               <input
                 type="tel"
-                placeholder="+996 Введите номер телефона"
+                placeholder={t.PhonePlaceholder}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
             </div>
 
             <div className="edit-profile-field">
-              <label>Email</label>
+              <label>{t.Email}</label>
               <input
                 type="email"
-                placeholder="Введите email"
+                placeholder={t.EmailPlaceholder}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
             <div className="edit-profile-field">
-              <label>Адрес доставки</label>
+              <label>{t.DeliveryAddress}</label>
               <input
                 type="text"
-                placeholder="Введите адрес"
+                placeholder={t.AddressPlaceholder}
                 value={adres}
                 onChange={(e) => setAdres(e.target.value)}
               />
             </div>
 
             <div className="edit-profile-field">
-              <label>Город</label>
+              <label>{t.City}</label>
               <select
                 name="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 id=""
-                placeholder="Введите адрес"
+                placeholder={t.AddressPlaceholder}
               >
-                <option value="Ош">Ош</option>
-                <option value="Бишкек">Бишкек</option>
+                <option value="Ош">{t.Osh}</option>
+                <option value="Бишкек">{t.Bishkek}</option>
               </select>
             </div>
             <br />
@@ -254,10 +258,10 @@ function Editprofile() {
               className="edit-profile-save"
               onClick={saveProfile}
             >
-              Сохранить изменения
+              {t.SaveChanges}
             </button>
             <a href="/profile" className="edit-profile-cancel">
-              Отмена
+              {t.Cancel}
             </a>
           </div>
         </div>
@@ -266,22 +270,22 @@ function Editprofile() {
       {showPhotoModal && (
         <div className="edit-photo-modal">
           <div className="edit-photo-modal-content">
-            <h3>Изменить фотографию</h3>
+            <h3>{t.ChangePhoto}</h3>
 
             <input
               type="text"
-              placeholder="Вставьте ссылку на фотографию"
+              placeholder={t.PhotoLinkPlaceholder}
               value={photoInput}
               onChange={(e) => setPhotoInput(e.target.value)}
             />
 
             <div className="edit-photo-modal-actions">
               <button type="button" onClick={() => setShowPhotoModal(false)}>
-                Отмена
+                {t.Cancel}
               </button>
 
               <button type="button" onClick={savePhoto}>
-                Сохранить
+                {t.Save}
               </button>
             </div>
           </div>

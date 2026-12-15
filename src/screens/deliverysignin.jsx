@@ -1,4 +1,9 @@
+import { translations } from "../language/DeliverysigninLanguage";
+
 function Deliverysignin() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   return (
     <div className="admin-signup-page">
       {/* 1 часть */}
@@ -8,31 +13,30 @@ function Deliverysignin() {
         </div>
 
         <div className="admin-signup-left-content">
-          <p className="admin-signup-small">Курьер</p>
+          <p className="admin-signup-small">{t.Role}</p>
 
           <h1>
-            Вход в
+            {t.HeadingTop}
             <br />
-            аккаунт курьера
+            {t.HeadingBottom}
           </h1>
 
           <p className="admin-signup-left-text">
-            Входите в аккаунт или <b>Зарегистрируйтесь</b> пользователя, чтобы
-            покупать товары и оформлять заказы в одном месте.
+            {t.LeftTextBefore} <b>{t.RegisterBold}</b> {t.LeftTextAfter}
           </p>
         </div>
 
-        <div className="admin-signup-left-bottom">MarketGo — ВАШ МАГАЗИН</div>
+        <div className="admin-signup-left-bottom">{t.LeftBottom}</div>
       </div>
 
       {/* 2 часть */}
       <div className="admin-signup-right">
         <div className="admin-signup-form-container">
-          <p className="admin-signup-form-small">ДОБРО ПОЖАЛОВАТЬ</p>
+          <p className="admin-signup-form-small">{t.Welcome}</p>
 
-          <h2>Вход в аккаунт или Зарегистрируйтесь</h2>
+          <h2>{t.FormTitle}</h2>
 
-          <p className="admin-signup-form-description">Через Google</p>
+          <p className="admin-signup-form-description">{t.ViaGoogle}</p>
 
           <div className="admin-signup-form">
             <button className="admin-signup-button">

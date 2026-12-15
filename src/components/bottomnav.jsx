@@ -1,34 +1,38 @@
 import { NavLink } from "react-router-dom";
+import { translations } from "../language/BottomnavLanguage";
 
 function Bottomnav() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const menu = [
     {
-      name: "Главная",
+      name: t.Home,
       icon: "fa-solid fa-house",
       path: "/home",
     },
     {
-      name: "Магазины",
+      name: t.Stores,
       icon: "fa-solid fa-store",
       path: "/stores",
     },
     {
-      name: "Сообщение",
+      name: t.Messages,
       icon: "fa-solid fa-comment",
       path: "/chatmenu",
     },
     {
-      name: "Заказы",
+      name: t.Orders,
       icon: "fa-solid fa-box",
       path: "/myorders",
     },
     {
-      name: "Избранное",
+      name: t.Favorites,
       icon: "fa-solid fa-heart",
       path: "/favorites",
     },
     {
-      name: "Профиль",
+      name: t.Profile,
       icon: "fa-solid fa-user",
       path: "/profile",
     },

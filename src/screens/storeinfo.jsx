@@ -1,12 +1,16 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { translations } from "../language/StoreinfoLanguage";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const PRODUCTS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/products";
 const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
 
 function Storeinfo() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -49,7 +53,7 @@ function Storeinfo() {
         console.error("Ошибка загрузки магазина:", error);
 
         if (!cancelled) {
-          alert("Не удалось загрузить магазин");
+          alert(t.LoadStoreError);
           navigate("/stores");
         }
       } finally {
@@ -70,7 +74,7 @@ function Storeinfo() {
     return (
       <div className="storeinfo-page">
         <main className="storeinfo-container">
-          <p>Загрузка магазина...</p>
+          <p>{t.LoadingStore}</p>
         </main>
       </div>
     );
@@ -85,7 +89,7 @@ function Storeinfo() {
       <main className="storeinfo-container">
         <button className="storeinfo-back" onClick={() => navigate(-1)}>
           <i className="fa-solid fa-arrow-left"></i>
-          Назад
+          {t.Back}
         </button>
 
         <div className="storeinfo-cover">
@@ -98,39 +102,38 @@ function Storeinfo() {
         <div className="storeinfo-main">
           <div className="storeinfo-name">
             <div>
-              <span>МАГАЗИН MARKETGO</span>
+              <span>{t.StoreLabel}</span>
               <h1>{store.name}</h1>
               <p>{store.category}</p>
             </div>
 
             <div className="storeinfo-rating">
               <i className="fa-solid fa-store"></i>
-              Магазин
+              {t.StoreBadge}
             </div>
           </div>
 
           <p className="storeinfo-description">
-            {store.description ||
-              "Добро пожаловать в наш магазин! Здесь вы можете ознакомиться с нашей коллекцией товаров."}
+            {store.description || t.DefaultDescription}
           </p>
 
           <div className="storeinfo-details">
             <div>
               <i className="fa-solid fa-location-dot"></i>
               <section>
-                <span>Адрес магазина</span>
-                <strong>{store.adrescompany || "Адрес не указан"}</strong>
+                <span>{t.StoreAddress}</span>
+                <strong>{store.adrescompany || t.AddressNotSpecified}</strong>
               </section>
             </div>
 
             <div>
               <i className="fa-solid fa-user"></i>
               <section>
-                <span>Продавец</span>
+                <span>{t.Seller}</span>
                 <strong>
                   {seller
                     ? `${seller.firstname || ""} ${seller.lastname || ""}`.trim()
-                    : "Не указан"}
+                    : t.NotSpecified}
                 </strong>
               </section>
             </div>
@@ -138,8 +141,8 @@ function Storeinfo() {
             <div>
               <i className="fa-solid fa-phone"></i>
               <section>
-                <span>Телефон продавца</span>
-                <strong>{seller?.numberphone || "Не указан"}</strong>
+                <span>{t.SellerPhone}</span>
+                <strong>{seller?.numberphone || t.NotSpecified}</strong>
               </section>
             </div>
           </div>
@@ -147,19 +150,21 @@ function Storeinfo() {
 
         <div className="storeinfo-products-heading">
           <div>
-            <span>КОЛЛЕКЦИЯ МАГАЗИНА</span>
-            <h2>Все товары</h2>
+            <span>{t.StoreCollection}</span>
+            <h2>{t.AllProducts}</h2>
           </div>
 
-          <p>{products.length} товаров</p>
+          <p>
+            {products.length} {t.ProductsCount}
+          </p>
         </div>
 
         <div className="storeinfo-products">
           {products.length === 0 ? (
             <div className="storeinfo-empty">
               <i className="fa-solid fa-box-open"></i>
-              <h3>Пока нет товаров</h3>
-              <p>Этот магазин ещё не добавил товары</p>
+              <h3>{t.NoProductsTitle}</h3>
+              <p>{t.NoProductsDesc}</p>
             </div>
           ) : (
             products.map((product) => (
@@ -178,11 +183,11 @@ function Storeinfo() {
                   <h3>{product.name}</h3>
 
                   <strong>
-                    {Number(product.price || 0).toLocaleString("ru-RU")} сом
+                    {Number(product.price || 0).toLocaleString("ru-RU")} {t.Som}
                   </strong>
 
                   <button onClick={() => navigate(`/product/${product.id}`)}>
-                    Посмотреть товар
+                    {t.ViewProduct}
                     <i className="fa-solid fa-arrow-right"></i>
                   </button>
                 </div>

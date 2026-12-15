@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { translations } from "../language/CartLanguage";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
 
 function Cart() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
   const { businessId } = useParams();
 
@@ -132,10 +136,10 @@ function Cart() {
         <div className="cart-container">
           <div className="cart-empty">
             <i className="fa-solid fa-cart-shopping"></i>
-            <h2>Корзина магазина</h2>
-            <p>Откройте магазин, чтобы посмотреть его корзину.</p>
+            <h2>{t.StoreCartTitle}</h2>
+            <p>{t.StoreCartDescription}</p>
             <Link to="/home" className="cart-back-button">
-              Перейти к магазинам
+              {t.GoToStores}
             </Link>
           </div>
         </div>
@@ -148,24 +152,24 @@ function Cart() {
       <div className="cart-container">
         <div className="cart-header">
           <div>
-            <h2>Моя корзина</h2>
-            <p>Товары выбранного магазина</p>
+            <h2>{t.MyCart}</h2>
+            <p>{t.SelectedStoreProducts}</p>
           </div>
 
           <Link to="/home" className="cart-back">
             <i className="fa-solid fa-arrow-left"></i>
-            Продолжить покупки
+            {t.ContinueShopping}
           </Link>
         </div>
 
         {products.length === 0 ? (
           <div className="cart-empty">
             <i className="fa-solid fa-cart-shopping"></i>
-            <h2>Корзина пуста</h2>
-            <p>Добавьте товары из этого магазина.</p>
+            <h2>{t.EmptyCart}</h2>
+            <p>{t.EmptyCartDescription}</p>
 
             <Link to="/home" className="cart-back-button">
-              Перейти к покупкам
+              {t.GoToShopping}
             </Link>
           </div>
         ) : (
@@ -173,7 +177,7 @@ function Cart() {
             <div className="cart-products">
               <div className="cart-store-name">
                 <i className="fa-solid fa-store"></i>
-                {products[0]?.namecompany || "Магазин"}
+                {products[0]?.namecompany || t.Store}
               </div>
 
               {products.map((item, index) => (
@@ -190,12 +194,18 @@ function Cart() {
                   <div className="cart-product-info">
                     <h3>{item.name}</h3>
 
-                    <p>Цвет: {item.color}</p>
-                    <p>Размер: {item.size}</p>
-                    <p>Вес: {item.weight || 0} кг / шт.</p>
+                    <p>
+                      {t.Color}: {item.color}
+                    </p>
+                    <p>
+                      {t.Size}: {item.size}
+                    </p>
+                    <p>
+                      {t.Weight}: {item.weight || 0} {t.KgPerPiece}
+                    </p>
 
                     <strong>
-                      {Number(item.price).toLocaleString("ru-RU")} сом
+                      {Number(item.price).toLocaleString("ru-RU")} {t.Som}
                     </strong>
 
                     <div className="cart-quantity">
@@ -224,7 +234,7 @@ function Cart() {
                       {(
                         Number(item.price) * Number(item.quantity)
                       ).toLocaleString("ru-RU")}{" "}
-                      сом
+                      {t.Som}
                     </strong>
 
                     <button
@@ -241,20 +251,20 @@ function Cart() {
             </div>
 
             <div className="cart-summary">
-              <h3>Ваш заказ</h3>
+              <h3>{t.YourOrder}</h3>
 
               <div className="cart-summary-row">
-                <span>Город покупателя</span>
-                <strong>{buyerCity || "Не указан"}</strong>
+                <span>{t.BuyerCity}</span>
+                <strong>{buyerCity || t.NotSpecified}</strong>
               </div>
 
               <div className="cart-summary-row">
-                <span>Город продавца</span>
-                <strong>{sellerCity || "Не указан"}</strong>
+                <span>{t.SellerCity}</span>
+                <strong>{sellerCity || t.NotSpecified}</strong>
               </div>
 
               <div className="cart-summary-row">
-                <span>Количество товаров</span>
+                <span>{t.ProductsCount}</span>
                 <strong>
                   {products.reduce(
                     (sum, item) => sum + Number(item.quantity || 1),
@@ -264,29 +274,37 @@ function Cart() {
               </div>
 
               <div className="cart-summary-row">
-                <span>Общий вес</span>
-                <strong>{totalWeight.toFixed(2)} кг</strong>
+                <span>{t.TotalWeight}</span>
+                <strong>
+                  {totalWeight.toFixed(2)} {t.Kg}
+                </strong>
               </div>
 
               <div className="cart-summary-row">
-                <span>Стоимость товаров</span>
-                <strong>{totalPrice.toLocaleString("ru-RU")} сом</strong>
+                <span>{t.ProductsCost}</span>
+                <strong>
+                  {totalPrice.toLocaleString("ru-RU")} {t.Som}
+                </strong>
               </div>
 
               <div className="cart-summary-row">
-                <span>Доплата за другой город</span>
-                <strong>{cityExtra.toLocaleString("ru-RU")} сом</strong>
+                <span>{t.CityExtra}</span>
+                <strong>
+                  {cityExtra.toLocaleString("ru-RU")} {t.Som}
+                </strong>
               </div>
 
               <div className="cart-summary-row">
-                <span>Доставка (расчёт)</span>
-                <strong>{deliveryPrice.toLocaleString("ru-RU")} сом</strong>
+                <span>{t.DeliveryEstimate}</span>
+                <strong>
+                  {deliveryPrice.toLocaleString("ru-RU")} {t.Som}
+                </strong>
               </div>
 
               <div className="cart-summary-total">
-                <span>Итого за товары</span>
+                <span>{t.TotalForProducts}</span>
                 <strong>
-                  {totalWithCityExtra.toLocaleString("ru-RU")} сом
+                  {totalWithCityExtra.toLocaleString("ru-RU")} {t.Som}
                 </strong>
               </div>
 
@@ -294,13 +312,11 @@ function Cart() {
                 className="cart-checkout-button"
                 onClick={() => navigate(`/checkout/${businessId}`)}
               >
-                Перейти к оформлению
+                {t.ProceedToCheckout}
                 <i className="fa-solid fa-arrow-right"></i>
               </button>
 
-              <p className="cart-summary-note">
-                Стоимость доставки пока не списывается с баланса.
-              </p>
+              <p className="cart-summary-note">{t.DeliveryNote}</p>
             </div>
           </div>
         )}

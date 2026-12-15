@@ -2,11 +2,15 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Bottomnav from "../components/bottomnav";
 import axios from "axios";
+import { translations } from "../language/MyordersLanguage";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const ORDERS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/orders";
 
 function Myorders() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
@@ -35,7 +39,7 @@ function Myorders() {
 
         if (!currentUser) {
           if (!cancelled) {
-            alert("Пользователь не найден");
+            alert(t.UserNotFound);
             localStorage.removeItem("uid");
             navigate("/signin", { replace: true });
           }
@@ -66,7 +70,7 @@ function Myorders() {
         }
       } catch (error) {
         console.error("Ошибка получения заказов:", error);
-        alert("Не удалось загрузить заказы");
+        alert(t.LoadOrdersError);
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -170,19 +174,27 @@ function Myorders() {
     return matchesSearch && matchesStatus;
   });
 
+  const statusLabels = {
+    Все: t.All,
+    Заказан: t.Ordered,
+    Едет: t.OnTheWay,
+    Получено: t.Received,
+    Возврат: t.Return,
+  };
+
   return (
     <div className="market-page">
       <main className="market-container orders-container">
         <div className="market-page-heading">
-          <p>ВАШИ ПОКУПКИ</p>
-          <h1>Мои заказы</h1>
-          <span>Следите за своими покупками и доставкой</span>
+          <p>{t.YourPurchases}</p>
+          <h1>{t.MyOrders}</h1>
+          <span>{t.TrackOrders}</span>
         </div>
 
         <div className="market-search">
           <i className="fa-solid fa-magnifying-glass"></i>
           <input
-            placeholder="Найти товар или магазин..."
+            placeholder={t.SearchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -195,31 +207,33 @@ function Myorders() {
               className={status === item ? "active" : ""}
               onClick={() => setStatus(item)}
             >
-              {item}
+              {statusLabels[item]}
             </button>
           ))}
         </div>
 
         <div className="market-section-title">
           <div>
-            <p>ИСТОРИЯ ПОКУПОК</p>
-            <h2>Ваши заказы</h2>
+            <p>{t.PurchaseHistory}</p>
+            <h2>{t.YourOrders}</h2>
           </div>
 
-          <span>{filteredOrders.length} заказа</span>
+          <span>
+            {filteredOrders.length} {t.OrdersCount}
+          </span>
         </div>
 
         <div className="market-order-list">
           {loading ? (
             <div className="market-empty-orders">
               <i className="fa-solid fa-spinner fa-spin"></i>
-              <p>Загрузка заказов...</p>
+              <p>{t.LoadingOrders}</p>
             </div>
           ) : filteredOrders.length === 0 ? (
             <div className="market-empty-orders">
               <i className="fa-solid fa-bag-shopping"></i>
-              <h3>Заказов пока нет</h3>
-              <p>Здесь будут отображаться ваши покупки</p>
+              <h3>{t.NoOrdersYet}</h3>
+              <p>{t.OrdersAppearHere}</p>
             </div>
           ) : (
             filteredOrders.map((item) => {
@@ -243,22 +257,27 @@ function Myorders() {
                   </div>
 
                   <div className="market-order-info">
-                    <p>Заказ №{item.id}</p>
-                    <h3>{item.namecompany || "Магазин"}</h3>
-                    <span>{products.length} товаров</span>
+                    <p>
+                      {t.OrderNumber}
+                      {item.id}
+                    </p>
+                    <h3>{item.namecompany || t.Store}</h3>
+                    <span>
+                      {products.length} {t.ProductsCount}
+                    </span>
 
                     <span>
-                      Дата:{" "}
+                      {t.Date}:{" "}
                       {item.createdAt
                         ? new Date(item.createdAt).toLocaleDateString("ru-RU")
-                        : "Не указана"}
+                        : t.NotSpecified}
                     </span>
 
                     <strong>
                       {Number(
                         item.totalPrice ?? item.price ?? 0,
                       ).toLocaleString("ru-RU")}{" "}
-                      сом
+                      {t.Som}
                     </strong>
                   </div>
 
@@ -271,7 +290,7 @@ function Myorders() {
                           : "new"
                     }`}
                   >
-                    {currentStatus}
+                    {statusLabels[currentStatus] || currentStatus}
                   </div>
                 </div>
               );

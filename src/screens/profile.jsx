@@ -2,10 +2,14 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import Bottomnav from "../components/bottomnav";
+import { translations } from "../language/ProfileLanguage";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 
 function Profile() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,7 +34,7 @@ function Profile() {
 
         if (!currentUser) {
           if (!cancelled) {
-            alert("Пользователь не найден");
+            alert(t.UserNotFound);
             localStorage.removeItem("uid");
             navigate("/signin", { replace: true });
           }
@@ -44,7 +48,7 @@ function Profile() {
         console.error("Ошибка получения пользователя:", error);
 
         if (error.response?.status === 429) {
-          alert("Слишком много запросов. Подожди немного и попробуй снова.");
+          alert(t.TooManyRequests);
         }
       } finally {
         if (!cancelled) {
@@ -63,7 +67,7 @@ function Profile() {
   const logout = () => {
     localStorage.removeItem("uid");
 
-    alert("Вы вышли из аккаунта");
+    alert(t.LoggedOut);
     navigate("/", { replace: true });
   };
 
@@ -132,16 +136,16 @@ function Profile() {
               <img
                 className="stylestore-profile-avatar"
                 src={user.avatar}
-                alt="Фото профиля"
+                alt={t.ProfilePhotoAlt}
               />
             ) : (
               <i className="fa-solid fa-user"></i>
             )}
           </div>
 
-          <h1>Мой профиль</h1>
+          <h1>{t.MyProfile}</h1>
 
-          <p>Управление вашим аккаунтом</p>
+          <p>{t.ManageAccount}</p>
         </div>
 
         <div className="stylestore-profile-card">
@@ -151,10 +155,10 @@ function Profile() {
             </div>
 
             <div>
-              <span>Имя и фамилия</span>
+              <span>{t.FullName}</span>
               <strong>
                 {loading
-                  ? "Загрузка..."
+                  ? t.Loading
                   : user
                     ? `${user.firstname || ""} ${user.lastname || ""}`.trim()
                     : ""}
@@ -168,8 +172,8 @@ function Profile() {
             </div>
 
             <div>
-              <span>Email</span>
-              <strong>{loading ? "Загрузка..." : user?.email || ""}</strong>
+              <span>{t.Email}</span>
+              <strong>{loading ? t.Loading : user?.email || ""}</strong>
             </div>
           </div>
 
@@ -179,8 +183,8 @@ function Profile() {
             </div>
 
             <div>
-              <span>Город</span>
-              <strong>{loading ? "Загрузка..." : user?.city || ""}</strong>
+              <span>{t.City}</span>
+              <strong>{loading ? t.Loading : user?.city || ""}</strong>
             </div>
           </div>
 
@@ -190,9 +194,9 @@ function Profile() {
             </div>
 
             <div>
-              <span>Номер телефона</span>
+              <span>{t.PhoneNumber}</span>
               <strong>
-                {loading ? "Загрузка..." : user?.numberphone || ""}
+                {loading ? t.Loading : user?.numberphone || ""}
               </strong>
             </div>
           </div>
@@ -206,8 +210,8 @@ function Profile() {
             </div>
 
             <div>
-              <strong>Сообщение</strong>
-              <span>Ваш чат с продовцами</span>
+              <strong>{t.Messages}</strong>
+              <span>{t.ChatWithSellers}</span>
             </div>
 
             <i className="fa-solid fa-chevron-right"></i>
@@ -218,8 +222,8 @@ function Profile() {
             </div>
 
             <div>
-              <strong>Мой счёт</strong>
-              <span>Ваш баланс и деньги</span>
+              <strong>{t.MyBalance}</strong>
+              <span>{t.BalanceAndMoney}</span>
             </div>
 
             <i className="fa-solid fa-chevron-right"></i>
@@ -231,8 +235,8 @@ function Profile() {
             </div>
 
             <div>
-              <strong>Мои заказы</strong>
-              <span>История и статус заказов</span>
+              <strong>{t.MyOrders}</strong>
+              <span>{t.OrderHistory}</span>
             </div>
 
             <i className="fa-solid fa-chevron-right"></i>
@@ -244,8 +248,8 @@ function Profile() {
             </div>
 
             <div>
-              <strong>Избранное</strong>
-              <span>Сохранённые товары</span>
+              <strong>{t.Favorites}</strong>
+              <span>{t.SavedProducts}</span>
             </div>
 
             <i className="fa-solid fa-chevron-right"></i>
@@ -257,8 +261,8 @@ function Profile() {
             </div>
 
             <div>
-              <strong>Адрес доставки</strong>
-              <span> {loading ? "Загрузка..." : user?.adres || ""}</span>
+              <strong>{t.DeliveryAddress}</strong>
+              <span> {loading ? t.Loading : user?.adres || ""}</span>
             </div>
 
             <i className="fa-solid fa-chevron-right"></i>
@@ -269,12 +273,12 @@ function Profile() {
         <div className="stylestore-profile-buttons">
           <Link to="/editprofile" className="stylestore-profile-edit">
             <i className="fa-solid fa-pen"></i>
-            Редактировать профиль
+            {t.EditProfile}
           </Link>
 
           <button className="stylestore-profile-logout" onClick={logout}>
             <i className="fa-solid fa-right-from-bracket"></i>
-            Выйти из аккаунта
+            {t.Logout}
           </button>
         </div>
 

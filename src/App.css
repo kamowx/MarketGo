@@ -10154,3 +10154,23 @@
   text-align: right;
   color: #666;
 }
+.language-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.language-buttons button {
+  padding: 12px 20px;
+  background: #fff;
+  color: #111;
+  border: 1px solid #ddd;
+  border-radius: 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.language-buttons button.active {
+  background: #e32636;
+  color: #fff;
+  border-color: #e32636;
+}

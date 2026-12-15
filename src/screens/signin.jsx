@@ -3,10 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { signInWithPopup } from "firebase/auth";
 import { auth, googleProvider } from "../firebase/firebase-config";
 import axios from "axios";
+import { translations } from "../language/SigninLanguage";
 
 const USER_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 
 function Signin() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const allUser = async () => {
@@ -60,12 +64,12 @@ function Signin() {
 
       localStorage.setItem("uid", JSON.stringify(existingUser.uid));
 
-      alert("Вы успешно вошли через Google");
+      alert(t.GoogleLoginSuccess);
 
       navigate("/profile");
     } catch (error) {
       console.error("Ошибка входа через Google:", error);
-      alert("Не удалось войти через Google");
+      alert(t.GoogleLoginError);
     }
   };
 
@@ -88,30 +92,29 @@ function Signin() {
         </div>
 
         <div className="admin-signup-left-content">
-          <p className="admin-signup-small">ПОЛЬЗОВАТЕЛЬ</p>
+          <p className="admin-signup-small">{t.UserRole}</p>
 
           <h1>
-            Вход в
+            {t.HeadingTop}
             <br />
-            аккаунт
+            {t.HeadingBottom}
           </h1>
 
           <p className="admin-signup-left-text">
-            Входите в аккаунт или <b>Зарегистрируйтесь</b> пользователя, чтобы
-            покупать товары и оформлять заказы в одном месте.
+            {t.LeftTextBefore} <b>{t.RegisterBold}</b> {t.LeftTextAfter}
           </p>
         </div>
 
-        <div className="admin-signup-left-bottom">MarketGo — ВАШ МАГАЗИН</div>
+        <div className="admin-signup-left-bottom">{t.LeftBottom}</div>
       </div>
 
       <div className="admin-signup-right">
         <div className="admin-signup-form-container">
-          <p className="admin-signup-form-small">ДОБРО ПОЖАЛОВАТЬ</p>
+          <p className="admin-signup-form-small">{t.Welcome}</p>
 
-          <h2>Вход в аккаунт или Зарегистрируйтесь</h2>
+          <h2>{t.FormTitle}</h2>
 
-          <p className="admin-signup-form-description">Через Google</p>
+          <p className="admin-signup-form-description">{t.ViaGoogle}</p>
 
           <div className="admin-signup-form">
             <button className="admin-signup-button" onClick={loginWithGoogle}>

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Bottomnav from "../components/bottomnav";
 import axios from "axios";
+import { translations } from "../language/HomeLanguage";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
@@ -12,6 +13,9 @@ const ORDERS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/orders";
 
 function Home() {
   const navigate = useNavigate();
+
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang];
 
   const [category, setCategory] = useState("Все");
   const [user, setUser] = useState(null);
@@ -279,7 +283,33 @@ function Home() {
         <Link to="/home" className="market-logo">
           MarketGo<span>.</span>
         </Link>
+        <div className="language-buttons">
+          <button
+            className={
+              (localStorage.getItem("language") || "rus") === "rus"
+                ? "active"
+                : ""
+            }
+            onClick={() => {
+              localStorage.setItem("language", "rus");
+              window.location.reload();
+            }}
+          >
+            🇷🇺 Русский
+          </button>
 
+          <button
+            className={
+              localStorage.getItem("language") === "eng" ? "active" : ""
+            }
+            onClick={() => {
+              localStorage.setItem("language", "eng");
+              window.location.reload();
+            }}
+          >
+            🇬🇧 English
+          </button>
+        </div>
         <Link to="/profile" className="market-profile">
           {user ? (
             user.avatar ? (
@@ -300,8 +330,8 @@ function Home() {
       <main className="market-container">
         <div className="market-welcome">
           <div>
-            <p>ДОБРО ПОЖАЛОВАТЬ В MARKETGO</p>
-            <h1>Найди свой стиль.</h1>
+            <p>{t.Hello}</p>
+            <h1>{t.Theme}</h1>
           </div>
         </div>
 
@@ -309,22 +339,26 @@ function Home() {
           <i className="fa-solid fa-magnifying-glass"></i>
           <input
             type="text"
-            placeholder="Поиск товаров..."
+            placeholder={t.SearchProduct}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
         <div className="market-categories">
-          {["Все", "Одежда", "Обувь", "Аксессуары"].map((item) => (
-            <button
-              key={item}
-              className={category === item ? "active" : ""}
-              onClick={() => setCategory(item)}
-            >
-              {item}
-            </button>
-          ))}
+          {[t.All, t.Clothes, t.Shoes, t.Accessories].map((item, index) => {
+            const categories = ["Все", "Одежда", "Обувь", "Аксессуары"];
+
+            return (
+              <button
+                key={item}
+                className={category === categories[index] ? "active" : ""}
+                onClick={() => setCategory(categories[index])}
+              >
+                {item}
+              </button>
+            );
+          })}
         </div>
 
         {/* ПРОДВИГАЕМЫЕ ТОВАРЫ */}
@@ -332,8 +366,8 @@ function Home() {
           <>
             <div className="market-section-title">
               <div>
-                <p>РЕКЛАМА MARKETGO</p>
-                <h2>Продвигаемые товары</h2>
+                <p>{t.Advertisement}</p>
+                <h2>{t.PromotedProducts}</h2>
               </div>
 
               <span>{promotedProducts.length} товаров</span>
@@ -388,7 +422,7 @@ function Home() {
 
                       <small>
                         <b>{item.weight}кг</b>{" "}
-                        <small>{seller?.city || "Город не указан"}</small>
+                        <small>{seller?.city || t.CityNotSpecified}</small>
                       </small>
 
                       <br />
@@ -408,15 +442,15 @@ function Home() {
         {/* ОБЫЧНЫЕ ТОВАРЫ */}
         <div className="market-section-title">
           <div>
-            <p>НАША КОЛЛЕКЦИЯ</p>
-            <h2>Популярные товары</h2>
+            <p> {t.OurCollection}</p>
+            <h2> {t.PopularProducts}</h2>
           </div>
 
           <span>{filteredProducts.length} товаров</span>
         </div>
 
         {loading ? (
-          <p>Загрузка товаров...</p>
+          <p> {t.LoadingProducts}...</p>
         ) : (
           <div className="market-products">
             {filteredProducts.map((item) => {
@@ -524,13 +558,13 @@ function Home() {
                         <small>{item.weight}кг</small>{" "}
                       </b>
 
-                      <small>{seller?.city || "Город не указан"}</small>
+                      <small>{seller?.city || t.CityNotSpecified}</small>
                     </small>
 
                     <br />
 
                     <button onClick={() => navigate(`/product/${item.id}`)}>
-                      Посмотреть товар
+                      {t.ViewProduct}
                       <i className="fa-solid fa-arrow-right"></i>
                     </button>
                   </div>
@@ -543,7 +577,7 @@ function Home() {
         {!loading && filteredProducts.length === 0 && (
           <div className="seller-empty">
             <i className="fa-solid fa-box-open"></i>
-            <h3>Товары не найдены</h3>
+            <h3>{t.ProductNotFound}</h3>
             <p>Попробуйте выбрать другую категорию или изменить поиск</p>
           </div>
         )}

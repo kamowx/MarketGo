@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
+import { translations } from "../language/ProductLanguage";
 import axios from "axios";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
@@ -9,6 +10,9 @@ const ORDERS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/orders";
 const COMPLAINTS_URL = "https://6b09a6496a4ecd58b007c788.mockapi.io/complaints";
 
 function Product() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -95,7 +99,7 @@ function Product() {
       );
 
       if (!currentUser) {
-        alert("Пользователь не найден");
+        alert(t.UserNotFound);
         navigate("/");
         return;
       }
@@ -115,7 +119,7 @@ function Product() {
       }
     } catch (error) {
       console.log("Ошибка получения данных:", error);
-      alert("Не удалось загрузить товар");
+      alert(t.LoadError);
       navigate("/home");
     } finally {
       setLoading(false);
@@ -268,17 +272,17 @@ function Product() {
   // ОТПРАВКА ИЛИ ИЗМЕНЕНИЕ ОЦЕНКИ МАГАЗИНА
   const sendRating = async () => {
     if (!business) {
-      alert("Магазин не найден");
+      alert(t.StoreNotFound);
       return;
     }
 
     if (starVal === "-1") {
-      alert("Сначала выберите оценку!");
+      alert(t.SelectRating);
       return;
     }
 
     if (!user?.id) {
-      alert("Пользователь не найден");
+      alert(t.UserNotFound);
       return;
     }
 
@@ -334,26 +338,22 @@ function Product() {
 
       setBusiness(response.data);
 
-      alert(
-        userRatingIndex !== -1
-          ? "Ваша оценка успешно изменена!"
-          : "Оценка успешно отправлена!",
-      );
+      alert(userRatingIndex !== -1 ? t.RatingUpdated : t.RatingSent);
     } catch (error) {
       console.log("Ошибка отправки оценки:", error);
-      alert("Не удалось отправить оценку");
+      alert(t.RatingError);
     }
   };
 
   // ОТПРАВКА ОТЗЫВА
   const sendReview = async () => {
     if (!business) {
-      alert("Магазин не найден");
+      alert(t.StoreNotFound);
       return;
     }
 
     if (!reviewText.trim()) {
-      alert("Напишите отзыв!");
+      alert(t.WriteReviewError);
       return;
     }
 
@@ -380,32 +380,32 @@ function Product() {
       setBusiness(response.data);
       setReviewText("");
 
-      alert("Отзыв успешно отправлен!");
+      alert(t.ReviewSent);
     } catch (error) {
       console.log("Ошибка отправки отзыва:", error);
-      alert("Не удалось отправить отзыв");
+      alert(t.ReviewError);
     }
   };
 
   // ОТПРАВКА ЖАЛОБЫ НА ТОВАР
   const sendComplaint = async () => {
     if (!complaintReason) {
-      alert("Выберите причину жалобы");
+      alert(t.SelectComplaint);
       return;
     }
 
     if (complaintReason === "Свой вариант" && !customComplaintReason.trim()) {
-      alert("Напишите свою причину");
+      alert(t.WriteComplaint);
       return;
     }
 
     if (!user || !product || !business) {
-      alert("Не удалось получить данные пользователя, товара или магазина");
+      alert(t.DataError);
       return;
     }
 
     if (!COMPLAINTS_URL) {
-      alert("Ошибка");
+      alert(t.Error);
       return;
     }
 
@@ -426,13 +426,13 @@ function Product() {
       setSendingComplaint(true);
       await axios.post(COMPLAINTS_URL, complaint);
 
-      alert("Жалоба успешно отправлена");
+      alert(t.ComplaintSent);
       setShowComplaintModal(false);
       setComplaintReason("");
       setCustomComplaintReason("");
     } catch (error) {
       console.log("Ошибка отправки жалобы:", error);
-      alert("Не удалось отправить жалобу");
+      alert(t.ComplaintError);
     } finally {
       setSendingComplaint(false);
     }
@@ -441,17 +441,17 @@ function Product() {
   // Добавление товара в корзину
   const addToCart = () => {
     if (!user) {
-      alert("Пользователь не найден");
+      alert(t.UserNotFound);
       return;
     }
 
     if (!business) {
-      alert("Не удалось найти магазин продавца");
+      alert(t.SellerStoreError);
       return;
     }
 
     if (!selectedColor || !selectedSize) {
-      alert("Выберите цвет и размер товара");
+      alert(t.SelectColorSize);
       return;
     }
 
@@ -513,7 +513,7 @@ function Product() {
       setShowModal(true);
     } catch (error) {
       console.log("Ошибка добавления в корзину:", error);
-      alert("Не удалось добавить товар в корзину");
+      alert(t.CartError);
     }
   };
 
@@ -521,7 +521,7 @@ function Product() {
     return (
       <div className="product-loading">
         <div className="product-loading-spinner"></div>
-        <p>Загрузка товара...</p>
+        <p>{t.Loading}</p>
       </div>
     );
   }
@@ -529,8 +529,8 @@ function Product() {
   if (!product) {
     return (
       <div className="product-page">
-        <h2>Товар не найден</h2>
-        <button onClick={() => navigate("/home")}>На главную</button>
+        <h2>{t.NotFound}</h2>
+        <button onClick={() => navigate("/home")}>{t.Home}</button>
       </div>
     );
   }
@@ -541,12 +541,12 @@ function Product() {
         <div className="product-top-actions">
           <button className="product-back" onClick={() => navigate(-1)}>
             <i className="fa-solid fa-arrow-left"></i>
-            Назад
+            {t.Back}
           </button>
 
           <Link to={`/cart/${business?.id}`} className="product-cart-link">
             <i className="fa-solid fa-cart-shopping"></i>
-            Корзина
+            {t.Cart}
             <span>{cartCount}</span>
           </Link>
         </div>
@@ -570,10 +570,10 @@ function Product() {
             </div>
             {/* ПОХОЖИЕ ТОВАРЫ */}
             <div className="product-similar">
-              <h2>Похожие товары</h2>
+              <h2>{t.Similar}</h2>
 
               {similarProducts.length === 0 ? (
-                <p>Похожих товаров пока нет</p>
+                <p>{t.NoSimilar}</p>
               ) : (
                 <div className="product-similar-list">
                   {similarProducts.map((item) => (
@@ -590,7 +590,7 @@ function Product() {
                           <span>{item.category}</span>
                           <h3>{item.name}</h3>
                           <strong>
-                            {Number(item.price).toLocaleString("ru-RU")} сом
+                            {Number(item.price).toLocaleString("ru-RU")} {t.Som}
                           </strong>
                         </div>
                       </Link>
@@ -611,7 +611,9 @@ function Product() {
             <div className="product-rating">
               <strong>{businessRating}</strong>
               <i className="fa-solid fa-star"></i>
-              <span>{reviewsCount} оценок</span>
+              <span>
+                {reviewsCount} {t.Ratings}
+              </span>
             </div>
 
             {/* РАСПРЕДЕЛЕНИЕ ОЦЕНОК ОТ 1 ДО 5 */}
@@ -678,32 +680,34 @@ function Product() {
             </div>
 
             <div id="result">
-              {starVal === "-1" ? "Не выбрали" : `Ваш выбор: ${starVal} из 5.`}
+              {starVal === "-1"
+                ? t.NotSelected
+                : `${t.YourChoice}: ${starVal} / 5.`}
             </div>
 
             <button className="product-order-button" onClick={sendRating}>
-              Отправить оценку
+              {t.SendRating}
             </button>
 
             <div className="product-write-review">
-              <h3>Оставить отзыв о магазине</h3>
+              <h3>{t.WriteReview}</h3>
 
               <textarea
                 className="product-review-textarea"
                 value={reviewText}
                 onChange={(e) => setReviewText(e.target.value)}
-                placeholder="Напишите свой отзыв..."
+                placeholder={t.ReviewPlaceholder}
               />
 
               <button className="product-review-submit" onClick={sendReview}>
-                Отправить отзыв
+                {t.SendReview}
               </button>
 
               <button
                 className="product-review-submit-d"
                 onClick={() => setShowComplaintModal(true)}
               >
-                Отправить жалобу
+                {t.SendComplaint}
               </button>
             </div>
 
@@ -711,18 +715,20 @@ function Product() {
               className="product-reviews-link"
               onClick={() => setShowReviews(true)}
             >
-              Нажмите, чтобы посмотреть отзывы
+              {t.ViewReviews}
               <i className="fa-solid fa-arrow-right"></i>
             </button>
 
-            <h2 className="product-price">{formatPrice(product.price)} сом</h2>
+            <h2 className="product-price">
+              {formatPrice(product.price)} {t.Som}
+            </h2>
 
             <div className="product-divider"></div>
 
             {/* ЦВЕТ */}
             <div className="product-option">
               <div className="product-option-heading">
-                <strong>Цвет</strong>
+                <strong>{t.Color}</strong>
                 <span>{selectedColor}</span>
               </div>
 
@@ -750,7 +756,7 @@ function Product() {
             {/* РАЗМЕР */}
             <div className="product-option">
               <div className="product-option-heading">
-                <strong>Размер</strong>
+                <strong>{t.Size}</strong>
                 <span>{selectedSize}</span>
               </div>
 
@@ -770,7 +776,7 @@ function Product() {
             {/* КОЛИЧЕСТВО */}
             <div className="product-option">
               <div className="product-option-heading">
-                <strong>Количество</strong>
+                <strong>{t.Quantity}</strong>
               </div>
 
               <div className="product-quantity">
@@ -792,8 +798,10 @@ function Product() {
             {/* БАЛАНС */}
             <div className="product-balance">
               <div>
-                <span>МОЙ СЧЁТ</span>
-                <strong>{formatPrice(balance)} сом</strong>
+                <span>{t.MyBalance}</span>
+                <strong>
+                  {formatPrice(balance)} {t.Som}
+                </strong>
               </div>
 
               <i className="fa-solid fa-wallet"></i>
@@ -801,24 +809,27 @@ function Product() {
 
             {/* ИТОГО */}
             <div className="product-total">
-              <span>Общая сумма</span>
-              <strong>{formatPrice(total)} сом</strong>
+              <span>{t.Total}</span>
+              <strong>
+                {formatPrice(total)} {t.Som}
+              </strong>
             </div>
 
             <button className="product-order-button" onClick={addToCart}>
-              <i className="fa-solid fa-bag-shopping"></i>В корзину
+              <i className="fa-solid fa-bag-shopping"></i>
+              {t.AddCart}
             </button>
 
             <div className="product-store">
               <i className="fa-solid fa-store"></i>
-              Магазин: <strong>{product.namecompany}</strong>
+              {t.Store}: <strong>{product.namecompany}</strong>
             </div>
 
             <button
               className="product-chat-button"
               onClick={() => {
                 if (String(user?.id) === String(product.userId)) {
-                  alert("Нельзя написать самому себе");
+                  alert(t.CannotMessageSelf);
                   return;
                 }
 
@@ -826,7 +837,7 @@ function Product() {
               }}
             >
               <i className="fa-regular fa-comment-dots"></i>
-              Написать продавцу
+              {t.WriteSeller}
             </button>
           </div>
         </div>
@@ -853,8 +864,8 @@ function Product() {
                 <i className="fa-solid fa-flag"></i>
               </div>
 
-              <h2>Пожаловаться на товар</h2>
-              <p>Выберите причину жалобы. Мы проверим обращение.</p>
+              <h2>{t.ComplaintTitle}</h2>
+              <p>{t.ComplaintDescription}</p>
 
               <div className="product-complaint-reasons">
                 {complaintReasons.map((reason) => (
@@ -873,7 +884,15 @@ function Product() {
                       checked={complaintReason === reason}
                       onChange={() => setComplaintReason(reason)}
                     />
-                    <span>{reason}</span>
+                    <span>
+                      {reason === "Мошенничество"
+                        ? t.Fraud
+                        : reason === "Обман о товаре"
+                          ? t.ProductDeception
+                          : reason === "Игнорирование заказа в ожидании"
+                            ? t.IgnoringOrder
+                            : t.CustomReason}
+                    </span>
                   </label>
                 ))}
               </div>
@@ -883,7 +902,7 @@ function Product() {
                   className="product-complaint-textarea"
                   value={customComplaintReason}
                   onChange={(e) => setCustomComplaintReason(e.target.value)}
-                  placeholder="Опишите причину жалобы..."
+                  placeholder={t.CustomReasonPlaceholder}
                   rows={4}
                 />
               )}
@@ -894,14 +913,14 @@ function Product() {
                   onClick={() => setShowComplaintModal(false)}
                   disabled={sendingComplaint}
                 >
-                  Отмена
+                  {t.Cancel}
                 </button>
                 <button
                   className="product-modal-pay"
                   onClick={sendComplaint}
                   disabled={sendingComplaint}
                 >
-                  {sendingComplaint ? "Отправка..." : "Отправить жалобу"}
+                  {sendingComplaint ? t.Sending : t.SendComplaint}
                 </button>
               </div>
             </div>
@@ -925,19 +944,21 @@ function Product() {
                 <i className="fa-solid fa-xmark"></i>
               </button>
 
-              <h2>Отзывы о магазине</h2>
+              <h2>{t.ReviewsTitle}</h2>
 
               <div className="product-reviews-summary">
                 <strong>{businessRating}</strong>
                 <i className="fa-solid fa-star"></i>
-                <span>{reviewsCount} оценок</span>
+                <span>
+                  {reviewsCount} {t.Ratings}
+                </span>
               </div>
 
               {businessReviews.length === 0 ? (
                 <div className="product-reviews-empty">
                   <i className="fa-regular fa-comment-dots"></i>
-                  <h3>Пока нет отзывов</h3>
-                  <p>Когда покупатели оставят отзывы, они появятся здесь.</p>
+                  <h3>{t.NoReviews}</h3>
+                  <p>{t.NoReviewsDescription}</p>
                 </div>
               ) : (
                 <div className="product-reviews-list">
@@ -949,11 +970,11 @@ function Product() {
                       <div className="product-review-item-top">
                         <strong>
                           {typeof review === "string"
-                            ? "Покупатель"
+                            ? t.ComplaintBuyer
                             : review.firstname ||
                               review.name ||
                               review.userName ||
-                              "Покупатель"}
+                              t.ComplaintBuyer}
                         </strong>
                       </div>
 
@@ -963,7 +984,7 @@ function Product() {
                           : review.reviews ||
                             review.text ||
                             review.comment ||
-                            "Отзыв без текста"}
+                            t.ReviewWithoutText}
                       </p>
                     </div>
                   ))}
@@ -974,7 +995,7 @@ function Product() {
                 className="product-modal-cancel"
                 onClick={() => setShowReviews(false)}
               >
-                Закрыть
+                {t.Close}
               </button>
             </div>
           </div>
@@ -998,30 +1019,42 @@ function Product() {
                 <i className="fa-solid fa-basket-shopping"></i>
               </div>
 
-              <h2>Товар добавлен!</h2>
+              <h2>{t.AddedTitle}</h2>
 
-              <p>Товар успешно добавлен в корзину этого магазина.</p>
+              <p>{t.AddedDescription}</p>
 
               <div className="product-modal-product">
                 <img src={images[0]} alt={product.name} />
 
                 <div>
                   <strong>{product.name}</strong>
-                  <span>Цвет: {selectedColor}</span>
-                  <span>Размер: {selectedSize}</span>
-                  <span>Количество: {quantity} шт.</span>
-                  <span>Вес: {Number(product.weight || 0) * quantity} кг</span>
+                  <span>
+                    {t.Color}: {selectedColor}
+                  </span>
+                  <span>
+                    {t.Size}: {selectedSize}
+                  </span>
+                  <span>
+                    {t.Quantity}: {quantity} {t.Pieces}
+                  </span>
+                  <span>
+                    {t.Weight}: {Number(product.weight || 0) * quantity} кг
+                  </span>
                 </div>
               </div>
 
               <div className="product-modal-row">
-                <span>Стоимость</span>
-                <strong>{formatPrice(total)} сом</strong>
+                <span>{t.Cost}</span>
+                <strong>
+                  {formatPrice(total)} {t.Som}
+                </strong>
               </div>
 
               <div className="product-modal-row">
-                <span>Всего товаров в корзине</span>
-                <strong>{cartCount} шт.</strong>
+                <span>{t.CartProducts}</span>
+                <strong>
+                  {cartCount} {t.Pieces}
+                </strong>
               </div>
 
               <div className="product-modal-actions">
@@ -1029,14 +1062,14 @@ function Product() {
                   className="product-modal-cancel"
                   onClick={() => setShowModal(false)}
                 >
-                  Продолжить покупки
+                  {t.ContinueShopping}
                 </button>
 
                 <button
                   className="product-modal-pay"
                   onClick={() => navigate(`/cart/${business.id}`)}
                 >
-                  Перейти в корзину
+                  {t.GoToCart}
                 </button>
               </div>
             </div>

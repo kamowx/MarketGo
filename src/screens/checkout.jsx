@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { translations } from "../language/CheckoutLanguage";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const ORDERS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/orders";
 const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
 
 function Checkout() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
   const { businessId } = useParams();
 
@@ -67,7 +71,7 @@ function Checkout() {
       );
 
       if (!currentUser) {
-        alert("Пользователь не найден");
+        alert(t.UserNotFound);
         navigate("/");
         return;
       }
@@ -90,7 +94,7 @@ function Checkout() {
       );
 
       if (!currentBusiness) {
-        alert("Магазин не найден");
+        alert(t.StoreNotFound);
         navigate("/home");
         return;
       }
@@ -102,7 +106,7 @@ function Checkout() {
       );
 
       if (!currentSeller) {
-        alert("Аккаунт продавца не найден");
+        alert(t.SellerNotFound);
         navigate("/home");
         return;
       }
@@ -110,7 +114,7 @@ function Checkout() {
       setSeller(currentSeller);
     } catch (error) {
       console.log("Ошибка загрузки оформления:", error);
-      alert("Не удалось загрузить данные оформления");
+      alert(t.LoadCheckoutError);
     } finally {
       setLoading(false);
     }
@@ -156,35 +160,35 @@ function Checkout() {
     if (paying) return;
 
     if (!user || !seller || !business) {
-      alert("Не удалось получить данные покупателя или продавца");
+      alert(t.PartiesDataError);
       return;
     }
 
     if (products.length === 0) {
-      alert("Корзина пуста");
+      alert(t.EmptyCart);
       return;
     }
 
     if (!phone.trim()) {
-      alert("Введите номер телефона");
+      alert(t.EnterPhone);
       return;
     }
 
     // Получение на дом
     if (receivingMethod === "home" && !address.trim()) {
-      alert("Введите адрес доставки");
+      alert(t.EnterAddress);
       return;
     }
 
     // Получение через пункт передачи
     if (receivingMethod === "pickup") {
       if (!selectedPickupId || !selectedPickup) {
-        alert("Выберите пункт передачи");
+        alert(t.SelectPickupPoint);
         return;
       }
 
       if (!pickupDeliveryMethod) {
-        alert("Выберите самовывоз или доставку");
+        alert(t.SelectReceivingSubmethod);
         return;
       }
     }
@@ -193,7 +197,7 @@ function Checkout() {
 
     if (buyerBalance < totalWithCityExtra) {
       alert(
-        `Недостаточно средств. Нужно: ${formatPrice(totalWithCityExtra)} сом. Ваш баланс: ${formatPrice(buyerBalance)} сом`,
+        `${t.InsufficientFundsPrefix} ${formatPrice(totalWithCityExtra)} ${t.Som}. ${t.YourBalanceLabel} ${formatPrice(buyerBalance)} ${t.Som}`,
       );
       return;
     }
@@ -322,7 +326,7 @@ function Checkout() {
       localStorage.removeItem(cartKey);
       setProducts([]);
 
-      alert("Заказ успешно оформлен!");
+      alert(t.OrderSuccess);
 
       navigate(`/orderstatus/${createdOrder.id}`);
     } catch (error) {
@@ -344,9 +348,7 @@ function Checkout() {
         console.log("Ошибка возврата данных:", rollbackError);
       }
 
-      alert(
-        "Не удалось полностью оформить заказ. Проверьте подключение и баланс.",
-      );
+      alert(t.OrderError);
     } finally {
       setPaying(false);
     }
@@ -356,7 +358,7 @@ function Checkout() {
     return (
       <div className="checkout-page">
         <div className="checkout-container">
-          <p>Загрузка оформления заказа...</p>
+          <p>{t.LoadingCheckout}</p>
         </div>
       </div>
     );
@@ -368,11 +370,11 @@ function Checkout() {
         <div className="checkout-container">
           <div className="checkout-empty">
             <i className="fa-solid fa-cart-shopping"></i>
-            <h2>Корзина пуста</h2>
-            <p>Добавьте товары из этого магазина.</p>
+            <h2>{t.EmptyCart}</h2>
+            <p>{t.EmptyCartDescription}</p>
 
             <Link to="/home" className="checkout-back-button">
-              Перейти к покупкам
+              {t.GoToShopping}
             </Link>
           </div>
         </div>
@@ -385,13 +387,13 @@ function Checkout() {
       <div className="checkout-container">
         <div className="checkout-header">
           <div>
-            <h2>Оформление заказа</h2>
-            <p>Проверьте данные перед оплатой</p>
+            <h2>{t.CheckoutTitle}</h2>
+            <p>{t.CheckoutSubtitle}</p>
           </div>
 
           <Link to={`/cart/${businessId}`} className="checkout-back">
             <i className="fa-solid fa-arrow-left"></i>
-            Назад в корзину
+            {t.BackToCart}
           </Link>
         </div>
 
@@ -400,21 +402,21 @@ function Checkout() {
             <div className="checkout-card">
               <div className="checkout-card-title">
                 <i className="fa-solid fa-location-dot"></i>
-                <h3>Получение заказа</h3>
+                <h3>{t.OrderReceiving}</h3>
               </div>
 
               <div className="checkout-input-group">
-                <label>Номер телефона</label>
+                <label>{t.PhoneNumber}</label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Введите номер телефона"
+                  placeholder={t.PhonePlaceholder}
                 />
               </div>
 
               <div className="checkout-input-group">
-                <label>Где хотите получить заказ?</label>
+                <label>{t.WhereToReceive}</label>
 
                 <div className="checkout-receiving-options">
                   <button
@@ -427,7 +429,7 @@ function Checkout() {
                     }}
                   >
                     <i className="fa-solid fa-house"></i>
-                    На дом
+                    {t.ToHome}
                   </button>
 
                   <button
@@ -439,18 +441,18 @@ function Checkout() {
                     }}
                   >
                     <i className="fa-solid fa-location-dot"></i>
-                    На пункт передачи
+                    {t.ToPickupPoint}
                   </button>
                 </div>
               </div>
 
               {receivingMethod === "home" && (
                 <div className="checkout-input-group">
-                  <label>Адрес доставки</label>
+                  <label>{t.DeliveryAddress}</label>
                   <textarea
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Введите ваш адрес"
+                    placeholder={t.AddressPlaceholder}
                     rows="3"
                   />
                 </div>
@@ -459,7 +461,7 @@ function Checkout() {
               {receivingMethod === "pickup" && (
                 <>
                   <div className="checkout-input-group">
-                    <label>Выберите пункт передачи</label>
+                    <label>{t.SelectPickupLabel}</label>
 
                     <select
                       value={selectedPickupId}
@@ -468,12 +470,14 @@ function Checkout() {
                         setPickupDeliveryMethod("");
                       }}
                     >
-                      <option value="">Выберите адрес пункта</option>
+                      <option value="">
+                        {t.SelectPickupAddressPlaceholder}
+                      </option>
 
                       {pickupPoints.map((item) => (
                         <option key={item.id} value={item.id}>
-                          {item.adres || "Адрес не указан"} —{" "}
-                          {item.firstname || "Пункт передачи"}{" "}
+                          {item.adres || t.AddressNotSpecified} —{" "}
+                          {item.firstname || t.PickupPoint}{" "}
                           {item.lastname || ""}
                         </option>
                       ))}
@@ -481,7 +485,7 @@ function Checkout() {
 
                     {pickupPoints.length === 0 && (
                       <p className="checkout-pickup-empty">
-                        Сейчас нет доступных пунктов передачи.
+                        {t.NoPickupPoints}
                       </p>
                     )}
                   </div>
@@ -493,13 +497,13 @@ function Checkout() {
                       </div>
 
                       <div>
-                        <span>Выбранный пункт передачи</span>
+                        <span>{t.SelectedPickupPoint}</span>
                         <strong>
                           {selectedPickup.firstname} {selectedPickup.lastname}
                         </strong>
-                        <p>{selectedPickup.adres || "Адрес не указан"}</p>
+                        <p>{selectedPickup.adres || t.AddressNotSpecified}</p>
                         <p>
-                          Телефон: {selectedPickup.numberphone || "Не указан"}
+                          {t.Phone}: {selectedPickup.numberphone || t.NotSpecified}
                         </p>
                       </div>
                     </div>
@@ -507,7 +511,7 @@ function Checkout() {
 
                   {selectedPickup && (
                     <div className="checkout-input-group">
-                      <label>Как хотите получить заказ?</label>
+                      <label>{t.HowToReceive}</label>
 
                       <div className="checkout-receiving-options">
                         <button
@@ -518,7 +522,7 @@ function Checkout() {
                           onClick={() => setPickupDeliveryMethod("Самовывоз")}
                         >
                           <i className="fa-solid fa-person-walking"></i>
-                          Самовывоз
+                          {t.SelfPickup}
                         </button>
 
                         <button
@@ -529,7 +533,7 @@ function Checkout() {
                           onClick={() => setPickupDeliveryMethod("Доставка")}
                         >
                           <i className="fa-solid fa-truck-fast"></i>
-                          Доставка
+                          {t.Delivery}
                         </button>
                       </div>
                     </div>
@@ -541,7 +545,7 @@ function Checkout() {
             <div className="checkout-card">
               <div className="checkout-card-title">
                 <i className="fa-solid fa-store"></i>
-                <h3>Магазин</h3>
+                <h3>{t.Store}</h3>
               </div>
 
               <div className="checkout-store-info">
@@ -550,13 +554,19 @@ function Checkout() {
                 )}
 
                 <div>
-                  <strong>{business?.name || "Магазин"}</strong>
-                  <span>Адрес: {business?.adrescompany || "Не указан"}</span>
+                  <strong>{business?.name || t.Store}</strong>
                   <span>
-                    Телефон продавца: {seller?.numberphone || "Не указан"}
+                    {t.Address}: {business?.adrescompany || t.NotSpecified}
                   </span>
-                  <span>Город продавца: {seller?.city || "Не указан"}</span>
-                  <span>Ваш город: {user?.city || "Не указан"}</span>
+                  <span>
+                    {t.SellerPhone}: {seller?.numberphone || t.NotSpecified}
+                  </span>
+                  <span>
+                    {t.SellerCity}: {seller?.city || t.NotSpecified}
+                  </span>
+                  <span>
+                    {t.YourCity}: {user?.city || t.NotSpecified}
+                  </span>
                 </div>
               </div>
             </div>
@@ -565,7 +575,7 @@ function Checkout() {
             <div className="checkout-card">
               <div className="checkout-card-title">
                 <i className="fa-solid fa-box"></i>
-                <h3>Ваши товары</h3>
+                <h3>{t.YourProducts}</h3>
               </div>
 
               <div className="checkout-products">
@@ -578,21 +588,27 @@ function Checkout() {
 
                     <div className="checkout-product-info">
                       <strong>{item.name}</strong>
-                      <span>Цвет: {item.color}</span>
-                      <span>Размер: {item.size}</span>
-                      <span>Количество: {item.quantity} шт.</span>
                       <span>
-                        Вес:{" "}
+                        {t.Color}: {item.color}
+                      </span>
+                      <span>
+                        {t.Size}: {item.size}
+                      </span>
+                      <span>
+                        {t.Quantity}: {item.quantity} {t.Pieces}
+                      </span>
+                      <span>
+                        {t.Weight}:{" "}
                         {(
                           Number(item.weight || 0) * Number(item.quantity || 1)
                         ).toFixed(2)}{" "}
-                        кг
+                        {t.Kg}
                       </span>
                     </div>
 
                     <strong className="checkout-product-price">
                       {formatPrice(Number(item.price) * Number(item.quantity))}{" "}
-                      сом
+                      {t.Som}
                     </strong>
                   </div>
                 ))}
@@ -602,47 +618,54 @@ function Checkout() {
 
           {/* ИТОГИ И ОПЛАТА */}
           <div className="checkout-summary">
-            <h3>Ваш заказ</h3>
+            <h3>{t.YourOrder}</h3>
 
             <div className="checkout-summary-row">
-              <span>Товаров</span>
+              <span>{t.ProductsLabel}</span>
               <strong>
                 {products.reduce(
                   (sum, item) => sum + Number(item.quantity || 1),
                   0,
                 )}{" "}
-                шт.
+                {t.Pieces}
               </strong>
             </div>
 
             <div className="checkout-summary-row">
-              <span>Общий вес</span>
-              <strong>{totalWeight.toFixed(2)} кг</strong>
+              <span>{t.TotalWeight}</span>
+              <strong>
+                {totalWeight.toFixed(2)} {t.Kg}
+              </strong>
             </div>
 
             <div className="checkout-summary-row">
-              <span>Стоимость товаров (с учётом города)</span>
-              <strong>{formatPrice(totalWithCityExtra)} сом</strong>
+              <span>{t.ProductsCostWithCity}</span>
+              <strong>
+                {formatPrice(totalWithCityExtra)} {t.Som}
+              </strong>
             </div>
 
             <div className="checkout-summary-row">
-              <span>Доставка (расчёт)</span>
-              <strong>{formatPrice(deliveryPrice)} сом</strong>
+              <span>{t.DeliveryEstimate}</span>
+              <strong>
+                {formatPrice(deliveryPrice)} {t.Som}
+              </strong>
             </div>
 
-            <p className="checkout-delivery-note">
-              Доставка рассчитывается отдельно и сейчас не списывается с
-              баланса.
-            </p>
+            <p className="checkout-delivery-note">{t.DeliveryNote}</p>
 
             <div className="checkout-balance">
-              <span>Ваш баланс</span>
-              <strong>{formatPrice(user?.balance)} сом</strong>
+              <span>{t.YourBalance}</span>
+              <strong>
+                {formatPrice(user?.balance)} {t.Som}
+              </strong>
             </div>
 
             <div className="checkout-summary-total">
-              <span>К оплате</span>
-              <strong>{formatPrice(totalWithCityExtra)} сом</strong>
+              <span>{t.ToPay}</span>
+              <strong>
+                {formatPrice(totalWithCityExtra)} {t.Som}
+              </strong>
             </div>
 
             <button
@@ -651,19 +674,16 @@ function Checkout() {
               disabled={paying || !user || !seller}
             >
               {paying ? (
-                "Оформление..."
+                t.Processing
               ) : (
                 <>
                   <i className="fa-solid fa-lock"></i>
-                  Оплатить заказ
+                  {t.PayOrder}
                 </>
               )}
             </button>
 
-            <p className="checkout-safe-text">
-              С баланса спишется итоговая стоимость товаров с учётом доплаты за
-              другой город.
-            </p>
+            <p className="checkout-safe-text">{t.SafeText}</p>
           </div>
         </div>
       </div>

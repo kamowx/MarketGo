@@ -2,12 +2,16 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Bottomnav from "../components/bottomnav";
 import axios from "axios";
+import { translations } from "../language/StoresLanguage";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
 const PRODUCTS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/products";
 
 function Stores() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
@@ -45,7 +49,7 @@ function Stores() {
 
         if (!currentUser) {
           if (!cancelled) {
-            alert("Пользователь не найден");
+            alert(t.UserNotFound);
             localStorage.removeItem("uid");
             navigate("/signin", { replace: true });
           }
@@ -66,7 +70,7 @@ function Stores() {
         console.error("Ошибка загрузки магазинов:", error);
 
         if (error.response?.status === 429) {
-          alert("Слишком много запросов. Подожди немного и попробуй снова.");
+          alert(t.TooManyRequests);
         }
       } finally {
         if (!cancelled) {
@@ -115,49 +119,55 @@ function Stores() {
     <div className="stores-page">
       <main className="stores-container">
         <button className="stores-back" onClick={() => navigate(-1)}>
-          <i className="fa-solid fa-arrow-left"></i> Назад
+          <i className="fa-solid fa-arrow-left"></i> {t.Back}
         </button>
 
         <div className="stores-heading">
-          <p>MARKETGO MARKETPLACE</p>
-          <h1>Все магазины</h1>
-          <span>Откройте для себя магазины и их коллекции</span>
+          <p>{t.MarketplaceLabel}</p>
+          <h1>{t.AllStores}</h1>
+          <span>{t.Subtitle}</span>
         </div>
 
         <div className="stores-search">
           <i className="fa-solid fa-magnifying-glass"></i>
           <input
-            placeholder="Поиск магазинов..."
+            placeholder={t.SearchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
         <div className="stores-categories">
-          {["Все", "Одежда", "Обувь", "Аксессуары"].map((item) => (
-            <button
-              key={item}
-              className={category === item ? "active" : ""}
-              onClick={() => setCategory(item)}
-            >
-              {item}
-            </button>
-          ))}
+          {[t.All, t.Clothes, t.Shoes, t.Accessories].map((item, index) => {
+            const categories = ["Все", "Одежда", "Обувь", "Аксессуары"];
+
+            return (
+              <button
+                key={item}
+                className={category === categories[index] ? "active" : ""}
+                onClick={() => setCategory(categories[index])}
+              >
+                {item}
+              </button>
+            );
+          })}
         </div>
 
         <div className="stores-title">
-          <h2>Популярные магазины</h2>
-          <span>{filteredStores.length} магазинов</span>
+          <h2>{t.PopularStores}</h2>
+          <span>
+            {filteredStores.length} {t.StoresCount}
+          </span>
         </div>
 
         <div className="stores-grid">
           {loading ? (
-            <p>Загрузка магазинов...</p>
+            <p>{t.LoadingStores}</p>
           ) : filteredStores.length === 0 ? (
             <div className="stores-empty">
               <i className="fa-solid fa-store"></i>
-              <h3>Магазины не найдены</h3>
-              <p>Попробуйте изменить поиск или категорию</p>
+              <h3>{t.StoresNotFound}</h3>
+              <p>{t.TryAnotherSearch}</p>
             </div>
           ) : (
             filteredStores.map((store) => {
@@ -192,18 +202,18 @@ function Stores() {
 
                     <div className="store-card-address">
                       <i className="fa-solid fa-location-dot"></i>
-                      {store.adrescompany || "Адрес не указан"}
+                      {store.adrescompany || t.AddressNotSpecified}
                     </div>
 
                     {isVip && (
                       <div className="store-promoted-count">
                         <i className="fa-solid fa-bullhorn"></i>
-                        Продвигаемых товаров: {promotedCount}
+                        {t.PromotedProductsCount}: {promotedCount}
                       </div>
                     )}
 
                     <button onClick={() => navigate(`/storeinfo/${store.id}`)}>
-                      Открыть магазин
+                      {t.OpenStore}
                       <i className="fa-solid fa-arrow-right"></i>
                     </button>
                   </div>

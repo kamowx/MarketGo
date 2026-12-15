@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Bottomnav from "../components/bottomnav";
 import axios from "axios";
+import { translations } from "../language/FavoritesLanguage";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const PRODUCTS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/products";
@@ -9,6 +10,9 @@ const FAVORITES_URL =
   "https://6ad252f566cd28aed82de514.mockapi.io/favoritesmerketgo";
 
 function Favorites() {
+  const lang = localStorage.getItem("language") || "rus";
+  const t = translations[lang] || translations.rus;
+
   const navigate = useNavigate();
 
   const [user, setUser] = useState(null);
@@ -74,7 +78,7 @@ function Favorites() {
         }
       } catch (error) {
         console.error("GET FAVORITES ERROR:", error);
-        alert("Не удалось загрузить избранное");
+        alert(t.LoadError);
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -98,7 +102,7 @@ function Favorites() {
       );
     } catch (error) {
       console.error("DELETE FAVORITE ERROR:", error);
-      alert("Не удалось удалить товар из избранного");
+      alert(t.RemoveError);
     }
   };
 
@@ -114,7 +118,7 @@ function Favorites() {
             <img
               className="market-profile"
               src={user.avatar}
-              alt="Фото профиля"
+              alt={t.ProfilePhotoAlt}
             />
           ) : (
             <i className="fa-solid fa-user"></i>
@@ -124,24 +128,26 @@ function Favorites() {
 
       <main className="market-container">
         <div className="market-page-heading">
-          <p>ВАШ ВЫБОР</p>
+          <p>{t.YourChoice}</p>
           <h1>
-            Избранное <i className="fa-solid fa-heart"></i>
+            {t.Favorites} <i className="fa-solid fa-heart"></i>
           </h1>
-          <span>Товары, которые вам понравились</span>
+          <span>{t.LikedProducts}</span>
         </div>
 
         <div className="market-section-title">
           <div>
-            <p>СОХРАНЁННЫЕ ТОВАРЫ</p>
-            <h2>Ваш список</h2>
+            <p>{t.SavedProducts}</p>
+            <h2>{t.YourList}</h2>
           </div>
 
-          <span>{favorites.length} товаров</span>
+          <span>
+            {favorites.length} {t.ProductsCount}
+          </span>
         </div>
 
         {loading ? (
-          <p>Загрузка избранного...</p>
+          <p>{t.LoadingFavorites}</p>
         ) : (
           <div className="market-products">
             {favorites.map((item) => (
@@ -162,7 +168,7 @@ function Favorites() {
                   <h3>{item.product.name}</h3>
 
                   <strong>
-                    {Number(item.product.price).toLocaleString("ru-RU")} сом
+                    {Number(item.product.price).toLocaleString("ru-RU")} {t.Som}
                   </strong>
                   <br />
                   <br />
@@ -170,7 +176,7 @@ function Favorites() {
                     className="buttonfa"
                     onClick={() => navigate(`/product/${item.id}`)}
                   >
-                    Посмотреть товар
+                    {t.ViewProduct}
                     <i className="fa-solid fa-arrow-right"></i>
                   </button>
                 </div>
@@ -182,10 +188,10 @@ function Favorites() {
         {!loading && favorites.length === 0 && (
           <div className="market-empty">
             <i className="fa-regular fa-heart"></i>
-            <h3>Избранное пока пустое</h3>
-            <p>Добавляйте понравившиеся товары в избранное.</p>
+            <h3>{t.EmptyTitle}</h3>
+            <p>{t.EmptyDescription}</p>
 
-            <Link to="/home">Перейти к покупкам</Link>
+            <Link to="/home">{t.GoToShopping}</Link>
           </div>
         )}
       </main>
