@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { translations } from "../language/ChatmenuLanguage";
+import Bottomnav from "../components/bottomnav";
 
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const PRODUCTS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/products";
@@ -337,6 +338,7 @@ function Chatmenu() {
           )}
         </div>
       </main>
+      <Bottomnav />
     </div>
   );
 }

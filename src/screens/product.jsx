@@ -13,6 +13,51 @@ function Product() {
   const lang = localStorage.getItem("language") || "rus";
   const t = translations[lang] || translations.rus;
 
+  // ПЕРЕВОД КАТЕГОРИЙ
+  const translateCategory = (category) => {
+    if (lang === "rus") return category;
+
+    const categories = {
+      "Мужская одежда": "Men's clothing",
+      "Женская одежда": "Women's clothing",
+      "Детская одежда": "Children's clothing",
+      "Мужская обувь": "Men's shoes",
+      "Женская обувь": "Women's shoes",
+      "Детская обувь": "Children's shoes",
+      Обувь: "Shoes",
+      Одежда: "Clothing",
+      Аксессуары: "Accessories",
+    };
+
+    return categories[category] || category;
+  };
+
+  // ПЕРЕВОД ЦВЕТОВ
+  const translateColor = (color) => {
+    if (lang === "rus") return color;
+
+    const colors = {
+      Чёрный: "Black",
+      Черный: "Black",
+      Белый: "White",
+      Коричневый: "Brown",
+      Красный: "Red",
+      Серый: "Gray",
+      Синий: "Blue",
+      Зелёный: "Green",
+      Зеленый: "Green",
+      Жёлтый: "Yellow",
+      Желтый: "Yellow",
+      Розовый: "Pink",
+      Оранжевый: "Orange",
+      Фиолетовый: "Purple",
+      Голубой: "Light blue",
+      Бежевый: "Beige",
+    };
+
+    return colors[color] || color;
+  };
+
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -267,7 +312,7 @@ function Product() {
 
   // Рейтинг магазина
   const businessRating =
-    reviewsCount > 0 ? Number(business?.rating || 0).toFixed(1) : "Новый";
+    reviewsCount > 0 ? Number(business?.rating || 0).toFixed(1) : t.New;
 
   // ОТПРАВКА ИЛИ ИЗМЕНЕНИЕ ОЦЕНКИ МАГАЗИНА
   const sendRating = async () => {
@@ -287,17 +332,14 @@ function Product() {
     }
 
     try {
-      // Получ старые оценки
       const oldRatings = Array.isArray(business.allrating)
         ? business.allrating
         : [];
 
-      // наход оценку текущего пользователя
       const userRatingIndex = oldRatings.findIndex(
         (item) => String(item.userId) === String(user.id),
       );
 
-      // Нов оценка пользователя
       const newRating = {
         userId: user.id,
         rating: Number(starVal),
@@ -306,22 +348,18 @@ function Product() {
       let updatedRatings = [...oldRatings];
 
       if (userRatingIndex !== -1) {
-        // от старого на новый
         updatedRatings[userRatingIndex] = newRating;
       } else {
         updatedRatings.push(newRating);
       }
 
-      // количество оценок
       const quantityrating = updatedRatings.length;
 
-      // сумму оценок
       const allSum = updatedRatings.reduce(
         (sum, item) => sum + Number(item.rating),
         0,
       );
 
-      // Рассчитываем общий рейтинг
       const rating = allSum / quantityrating;
 
       const updatedBusiness = {
@@ -357,14 +395,27 @@ function Product() {
       return;
     }
 
+    // ПРОВЕРКА БЛОКИРОВКИ КОММЕНТАРИЕВ
+    if (user?.reviewStatus === "Заблокирован") {
+      alert(
+        lang === "eng"
+          ? "You are blocked from writing reviews."
+          : "Вам запрещено оставлять отзывы. Ваш аккаунт заблокирован для комментариев.",
+      );
+      return;
+    }
+
     try {
       const oldReviews = Array.isArray(business.review) ? business.review : [];
 
-      // новый отзыв
       const newReview = {
         firstname:
           user?.firstname || user?.firstName || user?.name || "Покупатель",
+        userId: user.id,
+        uid: user.uid || "",
         reviews: reviewText.trim(),
+        status: "Опубликован",
+        createdAt: new Date().toISOString(),
       };
 
       const updatedBusiness = {
@@ -384,6 +435,93 @@ function Product() {
     } catch (error) {
       console.log("Ошибка отправки отзыва:", error);
       alert(t.ReviewError);
+    }
+  };
+
+  // ЖАЛОБА НА ОТЗЫВ МАГАЗИНА
+  const reportReview = async (review, reviewIndex) => {
+    if (!user || !business || !product) {
+      alert(t.DataError);
+      return;
+    }
+
+    if (review?.status === "Пожалован") {
+      return;
+    }
+
+    const reviewTextValue =
+      typeof review === "string"
+        ? review
+        : review.reviews || review.text || review.comment || "";
+
+    const reason = window.prompt(
+      lang === "eng"
+        ? "Why are you reporting this review?"
+        : "Укажите причину жалобы на этот отзыв:",
+    );
+
+    if (!reason || !reason.trim()) return;
+
+    try {
+      const complaint = {
+        userId: user.id,
+        numberphone: user.numberphone || "",
+        type: "review",
+        targetType: "review",
+        reviewIndex,
+        reviewAuthorId: typeof review === "object" ? review.userId || "" : "",
+        reviewAuthorUid: typeof review === "object" ? review.uid || "" : "",
+        reviewText: reviewTextValue,
+        reviewAuthor:
+          typeof review === "string"
+            ? "Покупатель"
+            : review.firstname ||
+              review.name ||
+              review.userName ||
+              "Покупатель",
+        productId: product.id,
+        businessId: business.id,
+        sellerId: product.userId,
+        reason: reason.trim(),
+        createdAt: new Date().toISOString(),
+        status: "На рассмотрении",
+      };
+
+      await axios.post(COMPLAINTS_URL, complaint);
+
+      const oldReviews = Array.isArray(business.review) ? business.review : [];
+      const updatedReviews = oldReviews.map((item, index) => {
+        if (index !== reviewIndex) return item;
+
+        if (typeof item === "string") {
+          return {
+            firstname: "Покупатель",
+            reviews: item,
+            status: "Пожалован",
+          };
+        }
+
+        return { ...item, status: "Пожалован" };
+      });
+
+      const response = await axios.put(`${BUSINESS_URL}/${business.id}`, {
+        ...business,
+        review: updatedReviews,
+      });
+
+      setBusiness(response.data);
+      alert(
+        lang === "eng"
+          ? "Report sent. Review status changed to Reported."
+          : "Жалоба отправлена. Статус отзыва изменён на «Пожалован».",
+      );
+    } catch (error) {
+      console.log("Ошибка жалобы на отзыв:", error);
+      alert(
+        lang === "eng"
+          ? "Could not report this review."
+          : "Не удалось пожаловаться на отзыв.",
+      );
     }
   };
 
@@ -481,7 +619,6 @@ function Product() {
         savedCart[existingIndex].quantity =
           Number(savedCart[existingIndex].quantity || 1) + Number(quantity);
       } else {
-        // Добавляем новый товар
         savedCart.push({
           id: product.id,
           userId: product.userId,
@@ -568,6 +705,7 @@ function Product() {
                 </button>
               ))}
             </div>
+
             {/* ПОХОЖИЕ ТОВАРЫ */}
             <div className="product-similar">
               <h2>{t.Similar}</h2>
@@ -587,7 +725,7 @@ function Product() {
                         </div>
 
                         <div className="product-similar-info">
-                          <span>{item.category}</span>
+                          <span>{translateCategory(item.category)}</span>
                           <h3>{item.name}</h3>
                           <strong>
                             {Number(item.price).toLocaleString("ru-RU")} {t.Som}
@@ -603,7 +741,9 @@ function Product() {
 
           {/* ИНФОРМАЦИЯ О ТОВАРЕ */}
           <div className="product-information">
-            <span className="product-category">{product.category}</span>
+            <span className="product-category">
+              {translateCategory(product.category)}
+            </span>
 
             <h1>{product.name}</h1>
 
@@ -729,7 +869,7 @@ function Product() {
             <div className="product-option">
               <div className="product-option-heading">
                 <strong>{t.Color}</strong>
-                <span>{selectedColor}</span>
+                <span>{translateColor(selectedColor)}</span>
               </div>
 
               <div className="product-colors">
@@ -739,7 +879,7 @@ function Product() {
                     className={selectedColor === color ? "selected" : ""}
                     style={{ background: getColorValue(color) }}
                     onClick={() => setSelectedColor(color)}
-                    title={color}
+                    title={translateColor(color)}
                   >
                     {selectedColor === color && (
                       <i
@@ -986,6 +1126,41 @@ function Product() {
                             review.comment ||
                             t.ReviewWithoutText}
                       </p>
+
+                      <div className="product-review-report-row">
+                        <span
+                          style={{
+                            color:
+                              typeof review === "object" &&
+                              review.status === "Пожалован"
+                                ? "#d00000"
+                                : "#16803c",
+                            fontWeight: "bold",
+                          }}
+                        >
+                          {(typeof review === "object" && review.status) ||
+                            "Опубликован"}
+                        </span>
+
+                        {(typeof review === "string" ||
+                          String(review.userId || "") !==
+                            String(user?.id || "")) &&
+                          !(
+                            typeof review === "object" &&
+                            review.status === "Пожалован"
+                          ) && (
+                            <button
+                              type="button"
+                              className="product-review-report-button"
+                              onClick={() => reportReview(review, index)}
+                            >
+                              <i className="fa-solid fa-flag"></i>
+                              {lang === "eng"
+                                ? "Report review"
+                                : "Пожаловаться"}
+                            </button>
+                          )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1029,7 +1204,7 @@ function Product() {
                 <div>
                   <strong>{product.name}</strong>
                   <span>
-                    {t.Color}: {selectedColor}
+                    {t.Color}: {translateColor(selectedColor)}
                   </span>
                   <span>
                     {t.Size}: {selectedSize}

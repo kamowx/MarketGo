@@ -10174,3 +10174,247 @@
   color: #fff;
   border-color: #e32636;
 }
+.chatseller-quick-messages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #eeeeee;
+}
+
+.chatseller-quick-messages button {
+  background: #fff;
+  color: #222;
+  border: 1px solid #ddd;
+  border-radius: 0;
+  padding: 9px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.chatseller-quick-messages button:hover {
+  background: #111;
+  color: #fff;
+  border-color: #111;
+}
+
+.chatseller-quick-messages button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .chatseller-quick-messages {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .chatseller-quick-messages button {
+    font-size: 12px;
+    padding: 8px;
+  }
+} /* КНОПКИ МОИХ КОММЕНТАРИЕВ И ЖАЛОБ */
+.market-my-activity-buttons {
+  display: flex;
+  gap: 12px;
+  margin: 35px 0;
+}
+
+.market-my-activity-buttons button {
+  flex: 1;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 15px 18px;
+  background: #111;
+  color: #fff;
+  border: 1px solid #111;
+  border-radius: 0;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.market-my-activity-buttons button:hover {
+  background: #e00020;
+  border-color: #e00020;
+}
+
+.market-my-activity-buttons button span {
+  min-width: 25px;
+  padding: 4px 7px;
+  background: #e00020;
+  color: #fff;
+  text-align: center;
+}
+
+/* ЗАТЕМНЕНИЕ И МОДАЛЬНОЕ ОКНО */
+.market-activity-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.market-activity-modal {
+  width: 100%;
+  max-width: 1200px;
+  height: 100%;
+  padding: 25px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 0;
+}
+
+.market-activity-modal-header {
+  position: sticky;
+  top: -25px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin: -25px -25px 22px;
+  padding: 20px 25px;
+  background: #fff;
+  border-bottom: 2px solid #111;
+}
+
+.market-activity-modal-header h2 {
+  margin: 0;
+  color: #111;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.market-activity-modal-header button {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  background: #e00020;
+  color: #fff;
+  border: 0;
+  border-radius: 0;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.market-my-activity-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.market-my-activity-card {
+  min-width: 0;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-left: 4px solid #e00020;
+}
+
+.market-my-activity-card strong {
+  display: block;
+  margin-bottom: 10px;
+  color: #111;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.market-my-activity-card p {
+  margin: 9px 0;
+  color: #555;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.market-my-activity-card small {
+  display: block;
+  margin-top: 8px;
+  color: #888;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.market-my-activity-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid #eee;
+  color: #555;
+  font-size: 13px;
+}
+
+.market-my-activity-status b {
+  display: inline-block;
+  padding: 7px 10px;
+  border-radius: 0;
+  font-size: 12px;
+}
+
+.market-my-activity-status .published {
+  color: #187a36;
+  background: #e8f6ec;
+}
+
+.market-my-activity-status .reported {
+  color: #d00020;
+  background: #ffe8eb;
+}
+
+.market-my-activity-status .pending {
+  color: #956000;
+  background: #fff1d6;
+}
+
+.market-activity-empty {
+  padding: 50px 15px;
+  color: #777;
+  text-align: center;
+  border: 1px dashed #ccc;
+}
+
+@media (max-width: 700px) {
+  .market-my-activity-buttons {
+    flex-direction: column;
+  }
+
+  .market-activity-overlay {
+    padding: 8px;
+  }
+
+  .market-activity-modal {
+    padding: 15px;
+  }
+
+  .market-activity-modal-header {
+    top: -15px;
+    margin: -15px -15px 18px;
+    padding: 15px;
+  }
+
+  .market-activity-modal-header h2 {
+    font-size: 19px;
+  }
+
+  .market-my-activity-list {
+    grid-template-columns: 1fr;
+  }
+
+  .market-my-activity-card {
+    padding: 15px;
+  }
+}

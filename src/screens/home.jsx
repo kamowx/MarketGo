@@ -10,12 +10,14 @@ const PRODUCTS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/products";
 const FAVORITES_URL =
   "https://6ad252f566cd28aed82de514.mockapi.io/favoritesmerketgo";
 const ORDERS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/orders";
+const COMPLAINTS_URL = "https://6b09a6496a4ecd58b007c788.mockapi.io/complaints";
 
 function Home() {
   const navigate = useNavigate();
 
   const lang = localStorage.getItem("language") || "rus";
-  const t = translations[lang];
+  const t = translations[lang] || translations.rus;
+  const isEng = lang === "eng";
 
   const [category, setCategory] = useState("Все");
   const [user, setUser] = useState(null);
@@ -27,20 +29,20 @@ function Home() {
   const [sellerUsers, setSellerUsers] = useState([]);
   const [favoritesStats, setFavoritesStats] = useState({});
   const [returnsStats, setReturnsStats] = useState({});
+  const [myComments, setMyComments] = useState([]);
+  const [myComplaints, setMyComplaints] = useState([]);
+  const [showComments, setShowComments] = useState(false);
+  const [showComplaints, setShowComplaints] = useState(false);
 
   // СТАТИСТИКА ИЗБРАННОГО
   const getFavoritesStats = async () => {
     try {
       const response = await axios.get(FAVORITES_URL);
-
       const stats = {};
-
       response.data.forEach((item) => {
         const productId = String(item.productId);
-
         stats[productId] = (stats[productId] || 0) + 1;
       });
-
       setFavoritesStats(stats);
     } catch (error) {
       console.error("GET FAVORITES STATS ERROR:", error);
@@ -51,31 +53,22 @@ function Home() {
   const getReturnsStats = async () => {
     try {
       const response = await axios.get(ORDERS_URL);
-
       const stats = {};
-
       response.data.forEach((order) => {
         const status = String(order.orderstatus || "").toLowerCase();
         const returnStatus = String(order.returnStatus || "").toLowerCase();
-
         const isRejected =
           status.includes("отклон") || returnStatus.includes("отклон");
-
         if (isRejected) return;
-
         const isReturn =
           returnStatus !== "" ||
           status.includes("возврат") ||
           order.returnPaymentStatus === "paid";
-
         if (!isReturn) return;
-
         if (Array.isArray(order.products)) {
           order.products.forEach((product) => {
             const productId = String(product.id || product.productId || "");
-
             if (!productId) return;
-
             stats[productId] = (stats[productId] || 0) + 1;
           });
         } else if (Array.isArray(order.storeOrders)) {
@@ -83,37 +76,92 @@ function Home() {
             if (Array.isArray(storeOrder.products)) {
               storeOrder.products.forEach((product) => {
                 const productId = String(product.id || product.productId || "");
-
                 if (!productId) return;
-
                 stats[productId] = (stats[productId] || 0) + 1;
               });
             } else {
               const productId = String(
                 storeOrder.productId || order.productId || "",
               );
-
               if (!productId) return;
-
               stats[productId] = (stats[productId] || 0) + 1;
             }
           });
         } else {
           const productId = String(order.productId || "");
-
           if (!productId) return;
-
           stats[productId] = (stats[productId] || 0) + 1;
         }
       });
-
       setReturnsStats(stats);
     } catch (error) {
       console.error("GET RETURNS STATS ERROR:", error);
     }
   };
 
-  // ПОЛУЧАЕМ ТОВАРЫ
+  // МОИ КОММЕНТАРИИ И ЖАЛОБЫ НА ОТЗЫВЫ
+  const getMyActivity = async (currentUser) => {
+    try {
+      const [businessResponse, complaintsResponse, productsResponse] =
+        await Promise.all([
+          axios.get(BUSINESS_URL),
+          axios.get(COMPLAINTS_URL),
+          axios.get(PRODUCTS_URL),
+        ]);
+
+      const myIds = [currentUser.id, currentUser.uid]
+        .filter(
+          (value) => value !== undefined && value !== null && value !== "",
+        )
+        .map(String);
+
+      const comments = [];
+      businessResponse.data.forEach((business) => {
+        if (!Array.isArray(business.review)) return;
+        business.review.forEach((review, index) => {
+          if (!review || typeof review !== "object") return;
+          if (!myIds.includes(String(review.userId || review.uid || "")))
+            return;
+          comments.push({
+            id: `${business.id}-${index}`,
+            businessId: business.id,
+            businessName: business.name || (isEng ? "Store" : "Магазин"),
+            text: review.reviews || review.text || review.comment || "",
+            status: review.status || (isEng ? "Published" : "Опубликован"),
+            createdAt: review.createdAt || "",
+          });
+        });
+      });
+      setMyComments(comments);
+
+      const reviewComplaints = complaintsResponse.data
+        .filter(
+          (complaint) =>
+            myIds.includes(String(complaint.userId || "")) &&
+            (complaint.type === "review" || complaint.targetType === "review"),
+        )
+        .map((complaint) => {
+          const product = productsResponse.data.find(
+            (item) => String(item.id) === String(complaint.productId),
+          );
+          const business = businessResponse.data.find(
+            (item) => String(item.id) === String(complaint.businessId),
+          );
+          return {
+            ...complaint,
+            productName: product?.name || (isEng ? "Product" : "Товар"),
+            businessName: business?.name || (isEng ? "Store" : "Магазин"),
+            status:
+              complaint.status || (isEng ? "Under review" : "На рассмотрении"),
+          };
+        });
+      setMyComplaints(reviewComplaints);
+    } catch (error) {
+      console.error("GET MY ACTIVITY ERROR:", error);
+    }
+  };
+
+  // ПОЛУ ТОВАРЫ
   const getProducts = async () => {
     try {
       const [productsResponse, usersResponse, businessResponse] =
@@ -122,9 +170,7 @@ function Home() {
           axios.get(USERS_URL),
           axios.get(BUSINESS_URL),
         ]);
-
       const now = new Date();
-
       const checkedProducts = await Promise.all(
         productsResponse.data.map(async (item) => {
           if (
@@ -137,18 +183,15 @@ function Home() {
                 ...item,
                 promote: false,
               });
-
               return response.data;
             } catch (error) {
               console.error("Ошибка завершения продвижения:", error);
               return item;
             }
           }
-
           return item;
         }),
       );
-
       setProducts(checkedProducts);
       setSellerUsers(usersResponse.data);
       setBusinesses(businessResponse.data);
@@ -164,11 +207,9 @@ function Home() {
   const getFavorites = async (uid) => {
     try {
       const response = await axios.get(FAVORITES_URL);
-
       const userFavorites = response.data.filter(
         (item) => String(item.fuid) === String(uid),
       );
-
       setFavorites(userFavorites);
     } catch (error) {
       console.error("GET FAVORITES ERROR:", error);
@@ -178,20 +219,16 @@ function Home() {
   // ДОБАВИТЬ ИЛИ УДАЛИТЬ ИЗБРАННОЕ
   const toggleFavorite = async (product) => {
     const uid = String(localStorage.getItem("uid") || "").replaceAll('"', "");
-
     if (!uid) {
       navigate("/");
       return;
     }
-
     const existingFavorite = favorites.find(
       (item) => String(item.productId) === String(product.id),
     );
-
     try {
       if (existingFavorite) {
         await axios.delete(`${FAVORITES_URL}/${existingFavorite.id}`);
-
         setFavorites((prev) =>
           prev.filter((item) => String(item.productId) !== String(product.id)),
         );
@@ -201,10 +238,8 @@ function Home() {
           fuid: uid,
           productId: String(product.id),
         });
-
         setFavorites((prev) => [...prev, response.data]);
       }
-
       getFavoritesStats();
     } catch (error) {
       console.error("TOGGLE FAVORITE ERROR:", error);
@@ -216,13 +251,10 @@ function Home() {
   const filteredProducts = products
     .filter((item) => {
       const matchesStatus = item.status === "Подтвержден";
-
       const matchesCategory = category === "Все" || item.category === category;
-
       const matchesSearch = (item.name || "")
         .toLowerCase()
         .includes(search.toLowerCase());
-
       return matchesStatus && matchesCategory && matchesSearch;
     })
     .sort((a, b) => Number(b.views || 0) - Number(a.views || 0));
@@ -236,34 +268,28 @@ function Home() {
       new Date(item.promotefinishdate) > new Date(),
   );
 
-  //  ПОЛЬЗОВАТЕЛЯ
+  // ПОЛУЧАЕМ ПОЛЬЗОВАТЕЛЯ
   const getUser = async () => {
     const uid = String(localStorage.getItem("uid") || "").replaceAll('"', "");
-
     if (!uid) {
       navigate("/");
       return;
     }
-
     try {
       const response = await axios.get(USERS_URL);
-
       const currentUser = response.data.find(
         (item) => String(item.uid) === uid,
       );
-
       if (!currentUser) {
         console.error("Пользователь с таким uid не найден в MockAPI");
         return;
       }
-
       setUser(currentUser);
-
+      getMyActivity(currentUser);
       if (currentUser.role === "admin") {
         navigate("/");
         return;
       }
-
       getFavorites(uid);
     } catch (error) {
       console.error("GET USER ERROR:", error);
@@ -297,7 +323,6 @@ function Home() {
           >
             🇷🇺 Русский
           </button>
-
           <button
             className={
               localStorage.getItem("language") === "eng" ? "active" : ""
@@ -348,7 +373,6 @@ function Home() {
         <div className="market-categories">
           {[t.All, t.Clothes, t.Shoes, t.Accessories].map((item, index) => {
             const categories = ["Все", "Одежда", "Обувь", "Аксессуары"];
-
             return (
               <button
                 key={item}
@@ -369,20 +393,18 @@ function Home() {
                 <p>{t.Advertisement}</p>
                 <h2>{t.PromotedProducts}</h2>
               </div>
-
-              <span>{promotedProducts.length} товаров</span>
+              <span>
+                {promotedProducts.length} {t.ProductsCount}
+              </span>
             </div>
-
             <div className="market-products">
               {promotedProducts.map((item) => {
                 const seller = sellerUsers.find(
                   (user) => String(user.id) === String(item.userId),
                 );
-
                 const buisness = businesses.find(
                   (business) => String(business.userId) === String(item.userId),
                 );
-
                 return (
                   <div
                     className="market-product-card promoted-product-card"
@@ -393,19 +415,16 @@ function Home() {
                   >
                     <div className="market-product-image">
                       <img src={item.avatar} alt={item.name} />
-
                       <span className="promoted-label">
                         <i className="fa-solid fa-bullhorn"></i> Vip
                       </span>
                     </div>
-
                     <div className="market-product-info storeinfo-product-text">
                       <p>
-                        {item.category} · <b>({buisness?.rating || "Новый"})</b>
+                        {t.Categories?.[item.category] || item.category} ·{" "}
+                        <b>({buisness?.rating || "Новый"})</b>
                       </p>
-
                       <h3>{item.namecompany}</h3>
-
                       <strong>
                         {Number(item.discount) > 0 && (
                           <del>
@@ -417,16 +436,12 @@ function Home() {
                         )}{" "}
                         {Number(item.price).toLocaleString("ru-RU")} сом
                       </strong>
-
                       <br />
-
                       <small>
                         <b>{item.weight}кг</b>{" "}
                         <small>{seller?.city || t.CityNotSpecified}</small>
                       </small>
-
                       <br />
-
                       <button onClick={() => navigate(`/product/${item.id}`)}>
                         Посмотреть товар
                         <i className="fa-solid fa-arrow-right"></i>
@@ -442,39 +457,34 @@ function Home() {
         {/* ОБЫЧНЫЕ ТОВАРЫ */}
         <div className="market-section-title">
           <div>
-            <p> {t.OurCollection}</p>
-            <h2> {t.PopularProducts}</h2>
+            <p>{t.OurCollection}</p>
+            <h2>{t.PopularProducts}</h2>
           </div>
-
-          <span>{filteredProducts.length} товаров</span>
+          <span>
+            {filteredProducts.length} {t.ProductsCount}
+          </span>
         </div>
 
         {loading ? (
-          <p> {t.LoadingProducts}...</p>
+          <p>{t.LoadingProducts}...</p>
         ) : (
           <div className="market-products">
             {filteredProducts.map((item) => {
               const isFavorite = favorites.some(
                 (favorite) => String(favorite.productId) === String(item.id),
               );
-
               const seller = sellerUsers.find(
                 (user) => String(user.id) === String(item.userId),
               );
-
               const buisness = businesses.find(
                 (business) => String(business.userId) === String(item.userId),
               );
-
               return (
                 <div className="market-product-card" key={item.id}>
                   <div className="market-product-image">
                     <img src={item.avatar} alt={item.name} />
-
                     <button
-                      className={`market-favorite-button ${
-                        isFavorite ? "favorite-active" : ""
-                      }`}
+                      className={`market-favorite-button ${isFavorite ? "favorite-active" : ""}`}
                       onClick={() => toggleFavorite(item)}
                     >
                       <i
@@ -486,34 +496,30 @@ function Home() {
                       ></i>
                     </button>
                   </div>
-
                   {item.status === "Заблокирован" && (
                     <small className="text-com">
                       <details>
                         <summary style={{ color: "red" }}>
-                          Важное примечание
+                          {t.ImportantNote}
                         </summary>
-                        Этот товар заблокирован, его нельзя получить. Будьте
-                        осторожны
+                        {t.BlockedProduct} осторожны
                       </details>
                     </small>
                   )}
-
                   {buisness?.status === "Заблокирован" && (
                     <small className="text-com">
                       <details>
                         <summary style={{ color: "red" }}>
-                          Важное примечание
+                          {t.ImportantNote}
                         </summary>
-                        Этот магазин заблокирован, его нельзя заказывать. Будьте
-                        осторожны.
+                        {t.BlockedStore}
                       </details>
                     </small>
                   )}
-
                   <div className="market-product-info storeinfo-product-text">
                     <p>
-                      {item.category} · <b>({buisness?.rating || "Новый"})</b>{" "}
+                      {t.Categories?.[item.category] || item.category} ·{" "}
+                      <b>({buisness?.rating || t.New})</b>{" "}
                       <small className="views">
                         {item.views || 0}
                         <i className="fa-solid fa-eye"></i>
@@ -528,9 +534,7 @@ function Home() {
                       </small>
                       <br />
                     </p>
-
                     <h3>{item.namecompany}</h3>
-
                     <strong>
                       {Number(item.discount) > 0 && (
                         <del>
@@ -549,20 +553,14 @@ function Home() {
                         </span>
                       )}
                     </strong>
-
                     <br />
-
                     <small>
                       <b>
-                        {" "}
-                        <small>{item.weight}кг</small>{" "}
-                      </b>
-
+                        <small>{item.weight}кг</small>
+                      </b>{" "}
                       <small>{seller?.city || t.CityNotSpecified}</small>
                     </small>
-
                     <br />
-
                     <button onClick={() => navigate(`/product/${item.id}`)}>
                       {t.ViewProduct}
                       <i className="fa-solid fa-arrow-right"></i>
@@ -578,11 +576,194 @@ function Home() {
           <div className="seller-empty">
             <i className="fa-solid fa-box-open"></i>
             <h3>{t.ProductNotFound}</h3>
-            <p>Попробуйте выбрать другую категорию или изменить поиск</p>
+            <p>{t.TryAnotherSearch}</p>
+          </div>
+        )}
+
+        {/*  КОММЕНТАРИИ И ЖАЛОБЫ */}
+        <div className="market-my-activity-buttons">
+          <button type="button" onClick={() => setShowComments(true)}>
+            <i className="fa-solid fa-comments"></i>
+            {isEng ? "My comments" : "Мои комментарии"}
+            <span>{myComments.length}</span>
+          </button>
+
+          <button type="button" onClick={() => setShowComplaints(true)}>
+            <i className="fa-solid fa-flag"></i>
+            {isEng ? "My reports" : "Мои жалобы"}
+            <span>{myComplaints.length}</span>
+          </button>
+        </div>
+
+        {showComments && (
+          <div
+            className="market-activity-overlay"
+            onClick={() => setShowComments(false)}
+          >
+            <div
+              className="market-activity-modal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="market-activity-modal-header">
+                <h2>
+                  {isEng ? "My comments" : "Мои комментарии"} (
+                  {myComments.length})
+                </h2>
+                <button
+                  type="button"
+                  aria-label={isEng ? "Close" : "Закрыть"}
+                  onClick={() => setShowComments(false)}
+                >
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+
+              {myComments.length === 0 ? (
+                <p className="market-activity-empty">
+                  {isEng
+                    ? "You haven't written any comments yet."
+                    : "Вы пока не оставляли комментарии."}
+                </p>
+              ) : (
+                <div className="market-my-activity-list">
+                  {myComments.map((comment) => (
+                    <div className="market-my-activity-card" key={comment.id}>
+                      <strong>{comment.businessName}</strong>
+                      <p>{comment.text}</p>
+                      <small>
+                        {isEng ? "Store ID" : "ID магазина"}:{" "}
+                        {comment.businessId}
+                      </small>
+                      <div className="market-my-activity-status">
+                        <span>
+                          {isEng ? "Review status:" : "Статус отзыва:"}
+                        </span>
+                        <b
+                          className={
+                            comment.status === "Пожалован"
+                              ? "reported"
+                              : "published"
+                          }
+                        >
+                          {comment.status === "Пожалован"
+                            ? isEng
+                              ? "Reported"
+                              : "Пожалован"
+                            : isEng
+                              ? "Published"
+                              : "Опубликован"}
+                        </b>
+                      </div>
+                      {comment.createdAt && (
+                        <small>
+                          {new Date(comment.createdAt).toLocaleString(
+                            isEng ? "en-US" : "ru-RU",
+                          )}
+                        </small>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {showComplaints && (
+          <div
+            className="market-activity-overlay"
+            onClick={() => setShowComplaints(false)}
+          >
+            <div
+              className="market-activity-modal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="market-activity-modal-header">
+                <h2>
+                  {isEng ? "My review reports" : "Мои жалобы на отзывы"} (
+                  {myComplaints.length})
+                </h2>
+                <button
+                  type="button"
+                  aria-label={isEng ? "Close" : "Закрыть"}
+                  onClick={() => setShowComplaints(false)}
+                >
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+
+              {myComplaints.length === 0 ? (
+                <p className="market-activity-empty">
+                  {isEng
+                    ? "You haven't reported any reviews yet."
+                    : "Вы пока не жаловались на отзывы."}
+                </p>
+              ) : (
+                <div className="market-my-activity-list">
+                  {myComplaints.map((complaint) => (
+                    <div className="market-my-activity-card" key={complaint.id}>
+                      <strong>
+                        {isEng ? "Reason:" : "Причина жалобы:"}{" "}
+                        {complaint.reason}
+                      </strong>
+                      <p>
+                        {isEng ? "Reported review:" : "Текст отзыва:"}{" "}
+                        {complaint.reviewText || "—"}
+                      </p>
+                      <p>
+                        {isEng ? "Review author:" : "Автор отзыва:"}{" "}
+                        {complaint.reviewAuthor ||
+                          (isEng ? "Buyer" : "Покупатель")}
+                      </p>
+                      <p>
+                        {isEng ? "Store:" : "Магазин:"} {complaint.businessName}
+                      </p>
+                      <p>
+                        {isEng ? "Product:" : "Товар:"} {complaint.productName}
+                      </p>
+                      <small>
+                        {isEng ? "Store ID:" : "ID магазина:"}{" "}
+                        {complaint.businessId || "—"}
+                      </small>
+                      <small>
+                        {isEng ? "Product ID:" : "ID товара:"}{" "}
+                        {complaint.productId || "—"}
+                      </small>
+                      <div className="market-my-activity-status">
+                        <span>
+                          {isEng ? "Report status:" : "Статус жалобы:"}
+                        </span>
+                        <b
+                          className={
+                            complaint.status === "Рассмотрено"
+                              ? "published"
+                              : "pending"
+                          }
+                        >
+                          {complaint.status === "Рассмотрено"
+                            ? isEng
+                              ? "Reviewed"
+                              : "Рассмотрено"
+                            : isEng
+                              ? "Under review"
+                              : "На рассмотрении"}
+                        </b>
+                      </div>
+                      {complaint.createdAt && (
+                        <small>
+                          {new Date(complaint.createdAt).toLocaleString(
+                            isEng ? "en-US" : "ru-RU",
+                          )}
+                        </small>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>
-
       <Bottomnav />
     </div>
   );

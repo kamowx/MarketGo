@@ -415,8 +415,8 @@ function ChatSeller() {
     }
   };
 
-  const sendMessage = async () => {
-    const text = message.trim();
+  const sendMessage = async (messageText = message) => {
+    const text = messageText.trim();
 
     if (!text || !product || !user || sending) return;
 
@@ -582,6 +582,25 @@ function ChatSeller() {
   );
 
   const counterpartAvatar = getAvatar(counterpart);
+
+  const quickMessages =
+    lang === "eng"
+      ? [
+          "Hello! Is this product available?",
+          "What sizes are available?",
+          "What colors are available?",
+          "Can I order this product?",
+          "When can you deliver?",
+          "Thank you!",
+        ]
+      : [
+          "Здравствуйте! Этот товар есть в наличии?",
+          "Какие размеры есть?",
+          "Какие цвета есть?",
+          "Можно заказать этот товар?",
+          "Когда сможете доставить?",
+          "Спасибо!",
+        ];
 
   return (
     <div className="chatseller-page">
@@ -773,6 +792,18 @@ function ChatSeller() {
             )}
           </div>
 
+          <div className="chatseller-quick-messages">
+            {quickMessages.map((text, index) => (
+              <button
+                type="button"
+                key={index}
+                disabled={sending}
+                onClick={() => sendMessage(text)}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
           <form
             className="chatseller-input-area"
             onSubmit={(e) => {

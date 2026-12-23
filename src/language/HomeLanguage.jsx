@@ -24,6 +24,12 @@ export const translations = {
     LoadingProducts: "Загрузка товаров...",
     Som: "сом",
     New: "Новый",
+    ProductsCount: "товаров",
+    Categories: {
+      "Мужская одежда": "Мужская одежда",
+      "Женская одежда": "Женская одежда",
+      "Детская одежда": "Детская одежда",
+    },
   },
 
   eng: {
@@ -51,5 +57,11 @@ export const translations = {
     LoadingProducts: "Loading products...",
     Som: "KGS",
     New: "New",
+    ProductsCount: "products",
+    Categories: {
+      "Мужская одежда": "Men's clothing",
+      "Женская одежда": "Women's clothing",
+      "Детская одежда": "Children's clothing",
+    },
   },
 };
