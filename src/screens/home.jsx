@@ -19,6 +19,11 @@ function Home() {
   const t = translations[lang] || translations.rus;
   const isEng = lang === "eng";
 
+  // ФИЛЬТР ЦЕНЫ и ГОРОДА
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [selectedCity, setSelectedCity] = useState("");
+
   const [category, setCategory] = useState("Все");
   const [user, setUser] = useState(null);
   const [businesses, setBusinesses] = useState([]);
@@ -251,11 +256,39 @@ function Home() {
   const filteredProducts = products
     .filter((item) => {
       const matchesStatus = item.status === "Подтвержден";
+
       const matchesCategory = category === "Все" || item.category === category;
+
       const matchesSearch = (item.name || "")
         .toLowerCase()
         .includes(search.toLowerCase());
-      return matchesStatus && matchesCategory && matchesSearch;
+
+      // ДОБАВЛЕНО: ФИЛЬТР МИНИМАЛЬНОЙ И МАКСИМАЛЬНОЙ ЦЕНЫ
+      const price = Number(item.price || 0);
+
+      const matchesMinPrice = minPrice === "" || price >= Number(minPrice);
+
+      const matchesMaxPrice = maxPrice === "" || price <= Number(maxPrice);
+
+      // ФИЛЬТР ГОРОДУ ПРОДАВЦА
+      const seller = sellerUsers.find(
+        (user) => String(user.id) === String(item.userId),
+      );
+
+      const matchesCity =
+        selectedCity === "" ||
+        String(seller?.city || "")
+          .trim()
+          .toLowerCase() === selectedCity.toLowerCase();
+
+      return (
+        matchesStatus &&
+        matchesCategory &&
+        matchesSearch &&
+        matchesMinPrice &&
+        matchesMaxPrice &&
+        matchesCity
+      );
     })
     .sort((a, b) => Number(b.views || 0) - Number(a.views || 0));
 
@@ -370,6 +403,63 @@ function Home() {
           />
         </div>
 
+        <div className="market-price-filter">
+          <label>
+            {isEng ? "Minimum price" : "Минимальная цена"}: {minPrice || 0}{" "}
+            {isEng ? "KGS" : "сом"}
+          </label>
+          <input
+            type="range"
+            min="0"
+            max="50000"
+            step="100"
+            value={minPrice || 0}
+            onChange={(e) => setMinPrice(e.target.value)}
+          />{" "}
+          <br />
+          <label>
+            {isEng ? "Maximum price" : "Максимальная цена"}: {maxPrice || 50000}{" "}
+            {isEng ? "KGS" : "сом"}
+          </label>
+          <input
+            type="range"
+            min="0"
+            max="50000"
+            step="100"
+            value={maxPrice || 50000}
+            onChange={(e) => setMaxPrice(e.target.value)}
+          />
+        </div>
+
+        {/* ФИЛЬТР ГОРОДУ */}
+        <div className="market-city-filter">
+          <button
+            type="button"
+            className={selectedCity === "" ? "active" : ""}
+            onClick={() => setSelectedCity("")}
+          >
+            {isEng ? "All" : "Все"}
+          </button>
+
+          <button
+            type="button"
+            className={selectedCity === "Бишкек" ? "active" : ""}
+            onClick={() =>
+              setSelectedCity(selectedCity === "Бишкек" ? "" : "Бишкек")
+            }
+          >
+            {isEng ? "Bishkek" : "Бишкек"}
+          </button>
+
+          <button
+            type="button"
+            className={selectedCity === "Ош" ? "active" : ""}
+            onClick={() => setSelectedCity(selectedCity === "Ош" ? "" : "Ош")}
+          >
+            {isEng ? "Osh" : "Ош"}
+          </button>
+        </div>
+
         <div className="market-categories">
           {[t.All, t.Clothes, t.Shoes, t.Accessories].map((item, index) => {
             const categories = ["Все", "Одежда", "Обувь", "Аксессуары"];
@@ -431,15 +521,24 @@ function Home() {
                             {Number(
                               item.originalPrice ?? item.price,
                             ).toLocaleString("ru-RU")}{" "}
-                            сом
+                            {isEng ? "KGS" : "сом"}
                           </del>
                         )}{" "}
-                        {Number(item.price).toLocaleString("ru-RU")} сом
+                        {Number(item.price).toLocaleString("ru-RU")}{" "}
+                        {isEng ? "KGS" : "сом"}
                       </strong>
                       <br />
                       <small>
                         <b>{item.weight}кг</b>{" "}
-                        <small>{seller?.city || t.CityNotSpecified}</small>
+                        {seller?.city
+                          ? isEng
+                            ? seller.city === "Бишкек"
+                              ? "Bishkek"
+                              : seller.city === "Ош"
+                                ? "Osh"
+                                : seller.city
+                            : seller.city
+                          : t.CityNotSpecified}
                       </small>
                       <br />
                       <button onClick={() => navigate(`/product/${item.id}`)}>
@@ -541,11 +640,12 @@ function Home() {
                           {Number(
                             item.originalPrice ?? item.price,
                           ).toLocaleString("ru-RU")}{" "}
-                          сом
+                          {isEng ? "KGS" : "сом"}
                         </del>
                       )}{" "}
                       <strong>
-                        {Number(item.price).toLocaleString("ru-RU")} сом
+                        {Number(item.price).toLocaleString("ru-RU")}{" "}
+                        {isEng ? "KGS" : "сом"}
                       </strong>
                       {Number(item.discount) > 0 && (
                         <span className="seller-product-discount">
@@ -558,7 +658,15 @@ function Home() {
                       <b>
                         <small>{item.weight}кг</small>
                       </b>{" "}
-                      <small>{seller?.city || t.CityNotSpecified}</small>
+                      {seller?.city
+                        ? isEng
+                          ? seller.city === "Бишкек"
+                            ? "Bishkek"
+                            : seller.city === "Ош"
+                              ? "Osh"
+                              : seller.city
+                          : seller.city
+                        : t.CityNotSpecified}
                     </small>
                     <br />
                     <button onClick={() => navigate(`/product/${item.id}`)}>
@@ -580,7 +688,7 @@ function Home() {
           </div>
         )}
 
-        {/*  КОММЕНТАРИИ И ЖАЛОБЫ */}
+        {/* КОММЕНТАРИИ И ЖАЛОБЫ */}
         <div className="market-my-activity-buttons">
           <button type="button" onClick={() => setShowComments(true)}>
             <i className="fa-solid fa-comments"></i>

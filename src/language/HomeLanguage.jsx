@@ -25,6 +25,10 @@ export const translations = {
     Som: "сом",
     New: "Новый",
     ProductsCount: "товаров",
+    MinPrice: "Цена от",
+    MaxPrice: "Цена до",
+    Bishkek: "Бишкек",
+    Osh: "Ош",
     Categories: {
       "Мужская одежда": "Мужская одежда",
       "Женская одежда": "Женская одежда",
@@ -58,6 +62,10 @@ export const translations = {
     Som: "KGS",
     New: "New",
     ProductsCount: "products",
+    MinPrice: "Min price",
+    MaxPrice: "Max price",
+    Bishkek: "Bishkek",
+    Osh: "Osh",
     Categories: {
       "Мужская одежда": "Men's clothing",
       "Женская одежда": "Women's clothing",

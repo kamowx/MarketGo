@@ -32,14 +32,43 @@ function ChatSeller() {
     String(chat.userId) === String(userId) ||
     String(chat.mId) === String(userId);
 
-  const getVipAutoReply = async (sellerId, oldMessages) => {
+  const getVipAutoReply = async (
+    sellerId,
+    oldMessages,
+    buyerLanguage = "rus",
+  ) => {
     try {
-      const alreadySent = oldMessages.some(
-        (item) => item.autoReply === true || item.type === "vip_auto_reply",
-      );
-      if (alreadySent) return null;
+      const autoReplyMessages = oldMessages
+        .filter(
+          (item) => item.autoReply === true || item.type === "vip_auto_reply",
+        )
+        .filter((item) => {
+          const date = new Date(item.createdAt);
+          return !Number.isNaN(date.getTime());
+        });
+
+      const lastAutoReply = autoReplyMessages.reduce((latest, item) => {
+        if (!latest) return item;
+
+        return new Date(item.createdAt) > new Date(latest.createdAt)
+          ? item
+          : latest;
+      }, null);
+
+      if (lastAutoReply) {
+        const lastDate = new Date(lastAutoReply.createdAt);
+        const today = new Date();
+
+        const sameDay =
+          lastDate.getFullYear() === today.getFullYear() &&
+          lastDate.getMonth() === today.getMonth() &&
+          lastDate.getDate() === today.getDate();
+
+        if (sameDay) return null;
+      }
 
       const businessResponse = await axios.get(BUSINESS_URL);
+
       const business = businessResponse.data.find(
         (item) => String(item.userId) === String(sellerId),
       );
@@ -47,6 +76,7 @@ function ChatSeller() {
       if (!business?.vip) return null;
 
       const vipExpiration = new Date(business.vip);
+
       const vipActive =
         !Number.isNaN(vipExpiration.getTime()) &&
         vipExpiration.getTime() > Date.now();
@@ -56,12 +86,21 @@ function ChatSeller() {
           ...business,
           vip: "",
           autoReply: "",
+          autoReplyRus: "",
+          autoReplyEng: "",
         });
+
         return null;
       }
 
-      const autoReplyText = String(business.autoReply || "").trim();
-      if (!autoReplyText) return null;
+      const language = buyerLanguage === "eng" ? "eng" : "rus";
+
+      const autoReplyText =
+        language === "eng"
+          ? String(business.autoReplyEng || "").trim() ||
+            "Hello! Thank you for contacting our store. We will reply to you soon."
+          : String(business.autoReplyRus || "").trim() ||
+            "Здравствуйте! Спасибо за обращение в наш магазин. Мы скоро ответим вам.";
 
       return {
         id: `vip_${Date.now()}`,
@@ -177,7 +216,6 @@ function ChatSeller() {
             ? existingChat.chat
             : [];
 
-        // При открытии чата входящие сообщения отмечаются просмотренными.
         if (existingChat) {
           let changed = false;
 
@@ -445,6 +483,13 @@ function ChatSeller() {
         return;
       }
 
+      const buyerLanguage =
+        verifiedUser.language === "eng" || verifiedUser.language === "rus"
+          ? verifiedUser.language
+          : localStorage.getItem("language") === "eng"
+            ? "eng"
+            : "rus";
+
       let updatedMessages = [];
       let response;
 
@@ -488,9 +533,12 @@ function ChatSeller() {
 
         updatedMessages = [...oldMessages, newMessage];
 
-        // VIP-автоответ отправляется только покупателю
         if (String(verifiedUser.id) !== String(product.userId)) {
-          const autoReply = await getVipAutoReply(product.userId, oldMessages);
+          const autoReply = await getVipAutoReply(
+            product.userId,
+            oldMessages,
+            buyerLanguage,
+          );
 
           if (autoReply) {
             updatedMessages.push(autoReply);
@@ -509,8 +557,11 @@ function ChatSeller() {
 
         updatedMessages = [newMessage];
 
-        // Проверяем VIP при создании новой переписки
-        const autoReply = await getVipAutoReply(product.userId, []);
+        const autoReply = await getVipAutoReply(
+          product.userId,
+          [],
+          buyerLanguage,
+        );
 
         if (autoReply) {
           updatedMessages.push(autoReply);
@@ -804,6 +855,7 @@ function ChatSeller() {
               </button>
             ))}
           </div>
+
           <form
             className="chatseller-input-area"
             onSubmit={(e) => {

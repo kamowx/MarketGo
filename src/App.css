@@ -10418,3 +10418,44 @@
     padding: 15px;
   }
 }
+.market-city-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 15px 0;
+  flex-wrap: wrap;
+}
+
+.market-city-filter button {
+  padding: 10px 24px;
+  border: 1px solid #222;
+  background: black;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 0;
+  transition: 0.2s;
+}
+
+.market-city-filter button:hover {
+  background: black;
+}
+
+.market-city-filter button.active {
+  background: #e60000;
+  color: #fff;
+  border-color: #e60000;
+}
+
+@media (max-width: 600px) {
+  .market-city-filter {
+    gap: 8px;
+  }
+
+  .market-city-filter button {
+    flex: 1;
+    padding: 12px 15px;
+    font-size: 13px;
+  }
+}
