@@ -368,6 +368,25 @@ function Home() {
             🇬🇧 English
           </button>
         </div>
+        <div className="market-header-activity">
+          <button
+            type="button"
+            onClick={() => setShowComments(true)}
+            title={isEng ? "My comments" : "Мои комментарии"}
+          >
+            <i className="fa-solid fa-comments"></i>
+            {myComments.length > 0 && <span>{myComments.length}</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowComplaints(true)}
+            title={isEng ? "My reports" : "Мои жалобы"}
+          >
+            <i className="fa-solid fa-flag"></i>
+            {myComplaints.length > 0 && <span>{myComplaints.length}</span>}
+          </button>
+        </div>
         <Link to="/profile" className="market-profile">
           {user ? (
             user.avatar ? (
@@ -687,21 +706,6 @@ function Home() {
             <p>{t.TryAnotherSearch}</p>
           </div>
         )}
-
-        {/* КОММЕНТАРИИ И ЖАЛОБЫ */}
-        <div className="market-my-activity-buttons">
-          <button type="button" onClick={() => setShowComments(true)}>
-            <i className="fa-solid fa-comments"></i>
-            {isEng ? "My comments" : "Мои комментарии"}
-            <span>{myComments.length}</span>
-          </button>
-
-          <button type="button" onClick={() => setShowComplaints(true)}>
-            <i className="fa-solid fa-flag"></i>
-            {isEng ? "My reports" : "Мои жалобы"}
-            <span>{myComplaints.length}</span>
-          </button>
-        </div>
 
         {showComments && (
           <div
