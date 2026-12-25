@@ -18,6 +18,7 @@ function Storeinfo() {
   const [seller, setSeller] = useState(null);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(12);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,6 +50,7 @@ function Storeinfo() {
         );
 
         setProducts(storeProducts);
+        setVisibleCount(12);
       } catch (error) {
         console.error("Ошибка загрузки магазина:", error);
 
@@ -167,7 +169,7 @@ function Storeinfo() {
               <p>{t.NoProductsDesc}</p>
             </div>
           ) : (
-            products.map((product) => (
+            products.slice(0, visibleCount).map((product) => (
               <div className="storeinfo-product-card" key={product.id}>
                 <div className="storeinfo-product-image">
                   <img
@@ -195,6 +197,15 @@ function Storeinfo() {
             ))
           )}
         </div>
+
+        {products.length > visibleCount && (
+          <button
+            className="storeinfo-load-more"
+            onClick={() => setVisibleCount((prev) => prev + 12)}
+          >
+            {lang === "eng" ? "Load more" : "Показать ещё"}
+          </button>
+        )}
       </main>
     </div>
   );

@@ -27,7 +27,14 @@ function Home() {
   const [category, setCategory] = useState("Все");
   const [user, setUser] = useState(null);
   const [businesses, setBusinesses] = useState([]);
+
   const [products, setProducts] = useState([]);
+  const [productPage, setProductPage] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMoreProducts, setHasMoreProducts] = useState(true);
+
+  const PRODUCTS_PER_PAGE = 12;
+
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [favorites, setFavorites] = useState([]);
@@ -166,16 +173,36 @@ function Home() {
     }
   };
 
+  //Избранные
+  const loadMoreProducts = () => {
+    if (loading || loadingMore || !hasMoreProducts) return;
+
+    getProducts(productPage + 1);
+  };
+
   // ПОЛУ ТОВАРЫ
-  const getProducts = async () => {
+  const getProducts = async (page = 1) => {
     try {
+      if (page === 1) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+
       const [productsResponse, usersResponse, businessResponse] =
         await Promise.all([
-          axios.get(PRODUCTS_URL),
+          axios.get(PRODUCTS_URL, {
+            params: {
+              page: page,
+              limit: PRODUCTS_PER_PAGE,
+            },
+          }),
           axios.get(USERS_URL),
           axios.get(BUSINESS_URL),
         ]);
+
       const now = new Date();
+
       const checkedProducts = await Promise.all(
         productsResponse.data.map(async (item) => {
           if (
@@ -188,36 +215,46 @@ function Home() {
                 ...item,
                 promote: false,
               });
+
               return response.data;
             } catch (error) {
               console.error("Ошибка завершения продвижения:", error);
+
               return item;
             }
           }
+
           return item;
         }),
       );
-      setProducts(checkedProducts);
+
+      if (page === 1) {
+        setProducts(checkedProducts);
+      } else {
+        setProducts((prev) => {
+          const existingIds = new Set(prev.map((item) => String(item.id)));
+
+          const newProducts = checkedProducts.filter(
+            (item) => !existingIds.has(String(item.id)),
+          );
+
+          return [...prev, ...newProducts];
+        });
+      }
+
       setSellerUsers(usersResponse.data);
       setBusinesses(businessResponse.data);
+
+      setProductPage(page);
+
+      setHasMoreProducts(productsResponse.data.length === PRODUCTS_PER_PAGE);
     } catch (error) {
       console.error("GET PRODUCTS ERROR:", error);
-      alert("Не удалось загрузить товары");
+
+      alert(isEng ? "Failed to load products" : "Не удалось загрузить товары");
     } finally {
       setLoading(false);
-    }
-  };
-
-  // ИЗБРАННОЕ ПОЛЬЗОВАТЕЛЯ
-  const getFavorites = async (uid) => {
-    try {
-      const response = await axios.get(FAVORITES_URL);
-      const userFavorites = response.data.filter(
-        (item) => String(item.fuid) === String(uid),
-      );
-      setFavorites(userFavorites);
-    } catch (error) {
-      console.error("GET FAVORITES ERROR:", error);
+      setLoadingMore(false);
     }
   };
 
@@ -300,6 +337,11 @@ function Home() {
       item.promotefinishdate &&
       new Date(item.promotefinishdate) > new Date(),
   );
+
+  const popularBusinesses = [...businesses]
+    .filter((business) => business.status !== "Заблокирован")
+    .sort((a, b) => Number(b.views || 0) - Number(a.views || 0))
+    .slice(0, 3);
 
   // ПОЛУЧАЕМ ПОЛЬЗОВАТЕЛЯ
   const getUser = async () => {
@@ -412,6 +454,102 @@ function Home() {
           </div>
         </div>
 
+        <div className="market-ad-carousel">
+          <div className="market-ad-track">
+            {popularBusinesses.map((business, index) => (
+              <div
+                className={`market-ad-slide ${
+                  index === 0
+                    ? "market-ad-slide-red"
+                    : index === 1
+                      ? "market-ad-slide-black"
+                      : "market-ad-slide-white"
+                }`}
+                key={business.id}
+              >
+                <div className="market-ad-content">
+                  <span className="market-ad-label">
+                    MARKETGO • ПОПУЛЯРНЫЙ МАГАЗИН
+                  </span>
+
+                  <h2>
+                    {business.name || "МАГАЗИН"}
+                    <span>.</span>
+                  </h2>
+
+                  <p>
+                    {business.category ||
+                      "Открой свой новый стиль вместе с MarketGo"}
+                  </p>
+                  {/**
+                  <small>
+                    <i className="fa-solid fa-eye"></i>{" "}
+                    {Number(business.views || 0).toLocaleString("ru-RU")}{" "}
+                  </small> */}
+
+                  <button onClick={() => navigate(`/storeinfo/${business.id}`)}>
+                    ОТКРЫТЬ МАГАЗИН ↗
+                  </button>
+                </div>
+
+                <div className="market-ad-icon">
+                  <img src={business.avatar} alt={business.name} />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {popularBusinesses.length > 1 && (
+            <>
+              <button
+                className="market-ad-arrow market-ad-prev"
+                onClick={(e) => {
+                  const carousel = e.currentTarget.parentElement;
+                  const track = carousel.querySelector(".market-ad-track");
+                  track.scrollBy({
+                    left: -track.clientWidth,
+                    behavior: "smooth",
+                  });
+                }}
+              >
+                <i className="fa-solid fa-chevron-left"></i>
+              </button>
+
+              <button
+                className="market-ad-arrow market-ad-next"
+                onClick={(e) => {
+                  const carousel = e.currentTarget.parentElement;
+                  const track = carousel.querySelector(".market-ad-track");
+                  track.scrollBy({
+                    left: track.clientWidth,
+                    behavior: "smooth",
+                  });
+                }}
+              >
+                <i className="fa-solid fa-chevron-right"></i>
+              </button>
+            </>
+          )}
+
+          <div className="market-ad-dots">
+            {popularBusinesses.map((business, index) => (
+              <button
+                key={business.id}
+                onClick={(e) => {
+                  const carousel = e.currentTarget.parentElement.parentElement;
+                  const track = carousel.querySelector(".market-ad-track");
+                  track.scrollTo({
+                    left: track.clientWidth * index,
+                    behavior: "smooth",
+                  });
+                }}
+              ></button>
+            ))}
+          </div>
+
+          <span className="market-ad-tag"></span>
+        </div>
+
         <div className="market-search">
           <i className="fa-solid fa-magnifying-glass"></i>
           <input
@@ -476,6 +614,16 @@ function Home() {
             onClick={() => setSelectedCity(selectedCity === "Ош" ? "" : "Ош")}
           >
             {isEng ? "Osh" : "Ош"}
+          </button>
+
+          <button
+            type="button"
+            className={selectedCity === "Манас" ? "active" : ""}
+            onClick={() =>
+              setSelectedCity(selectedCity === "Манас" ? "" : "Манас")
+            }
+          >
+            {isEng ? "Manas" : "Манас"}
           </button>
         </div>
 
@@ -696,6 +844,32 @@ function Home() {
                 </div>
               );
             })}
+          </div>
+        )}
+        {!loading && hasMoreProducts && (
+          <div className="market-load-more">
+            <button
+              type="button"
+              onClick={loadMoreProducts}
+              disabled={loadingMore}
+            >
+              {loadingMore ? (
+                <>
+                  <i className="fa-solid fa-spinner fa-spin"></i>
+                  {isEng ? "Loading..." : "Загрузка..."}
+                </>
+              ) : (
+                <>
+                  {isEng ? "Show more" : "Показать ещё"}
+                  <i className="fa-solid fa-chevron-down"></i>
+                </>
+              )}
+            </button>
+
+            <small>
+              {isEng ? "Loaded" : "Загружено"}: {products.length}{" "}
+              {isEng ? "products" : "товаров"}
+            </small>
           </div>
         )}
 

@@ -10501,3 +10501,375 @@
   align-items: center;
   justify-content: center;
 }
+.market-load-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 30px 0;
+}
+
+.market-load-more button {
+  min-width: 230px;
+  padding: 14px 30px;
+  border: 1px solid #222;
+  border-radius: 0;
+  background: #fff;
+  color: #222;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: 0.2s;
+}
+.market-load-more button:hover {
+  background: #e60000;
+  color: #fff;
+  border-color: #e60000;
+}
+
+.market-load-more button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.market-load-more small {
+  color: #777;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .market-load-more button {
+    width: 100%;
+    min-width: auto;
+  }
+}
+
+.market-ad-carousel {
+  width: 100%;
+  height: 380px;
+  position: relative;
+  overflow: hidden;
+  margin: 25px 0;
+  background: #111;
+  border-radius: 0;
+}
+
+.market-ad-track {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.market-ad-track::-webkit-scrollbar {
+  display: none;
+}
+.market-ad-slide {
+  width: 100%;
+  height: 100%;
+  flex: 0 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 40px 75px;
+  position: relative;
+  overflow: hidden;
+  scroll-snap-align: start;
+  box-sizing: border-box;
+}
+.market-ad-slide-red {
+  background: #e31319;
+  color: #fff;
+}
+.market-ad-slide-black {
+  background: #111;
+  color: #fff;
+}
+.market-ad-slide-white {
+  background: #f2f2f2;
+  color: #111;
+}
+.market-ad-content {
+  position: relative;
+  z-index: 2;
+  max-width: 650px;
+}
+.market-ad-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+.market-ad-content h2 {
+  font-size: clamp(35px, 6vw, 75px);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -3px;
+  margin: 18px 0;
+  color: inherit;
+}
+
+.market-ad-slide-black h2 span,
+.market-ad-slide-white h2 span {
+  color: #e31319;
+}
+
+.market-ad-slide-red h2 span {
+  color: #111;
+}
+
+.market-ad-content p {
+  font-size: 16px;
+  margin: 0 0 25px;
+  opacity: 0.8;
+}
+
+.market-ad-content > button {
+  border: none;
+  border-radius: 0;
+  background: #111;
+  color: #fff;
+  padding: 14px 22px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.market-ad-slide-black .market-ad-content > button,
+.market-ad-slide-white .market-ad-content > button {
+  background: #e31319;
+  color: #fff;
+}
+
+.market-ad-content > button:hover {
+  background: #fff;
+  color: #111;
+  outline: 1px solid #111;
+}
+
+/* БОЛЬШАЯ ИКОНКА */
+
+.market-ad-icon {
+  position: absolute;
+  right: 12%;
+  top: 50%;
+  transform: translateY(-50%) rotate(-12deg);
+  font-size: 190px;
+  opacity: 0.9;
+  z-index: 1;
+}
+
+.market-ad-slide-red .market-ad-icon {
+  color: #111;
+}
+
+.market-ad-slide-black .market-ad-icon {
+  color: #e31319;
+}
+
+.market-ad-slide-white .market-ad-icon {
+  color: #111;
+}
+
+/* СТРЕЛКИ */
+
+.market-ad-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border: 1px solid #888;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  transition: 0.2s;
+  border-radius: 0;
+}
+
+.market-ad-arrow:hover {
+  background: #e31319;
+  border-color: #e31319;
+}
+
+.market-ad-prev {
+  left: 12px;
+}
+
+.market-ad-next {
+  right: 12px;
+}
+
+/* ТОЧКИ */
+
+.market-ad-dots {
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 5;
+}
+
+.market-ad-dots button {
+  width: 22px;
+  height: 4px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: #999;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.market-ad-dots button:hover {
+  background: #e31319;
+}
+
+.market-ad-dots button:focus {
+  background: #e31319;
+  width: 35px;
+}
+
+/* НАДПИСЬ РЕКЛАМА */
+
+.market-ad-tag {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #999;
+  z-index: 4;
+}
+
+/* ПЛАНШЕТ */
+
+@media (max-width: 900px) {
+  .market-ad-carousel {
+    height: 320px;
+  }
+
+  .market-ad-slide {
+    padding: 30px 60px;
+  }
+
+  .market-ad-icon {
+    font-size: 130px;
+    right: 12%;
+  }
+}
+
+/* ТЕЛЕФОН */
+
+@media (max-width: 600px) {
+  .market-ad-carousel {
+    height: 230px;
+    margin: 15px 0;
+  }
+
+  .market-ad-slide {
+    padding: 25px 35px;
+  }
+
+  .market-ad-content h2 {
+    font-size: 35px;
+    letter-spacing: -1.5px;
+    margin: 12px 0;
+  }
+
+  .market-ad-label {
+    font-size: 8px;
+    letter-spacing: 1.5px;
+  }
+
+  .market-ad-content p {
+    font-size: 11px;
+    max-width: 190px;
+    margin-bottom: 15px;
+  }
+
+  .market-ad-content > button {
+    padding: 10px 12px;
+    font-size: 9px;
+  }
+
+  .market-ad-icon {
+    font-size: 85px;
+    right: 12%;
+    opacity: 0.3;
+  }
+
+  .market-ad-arrow {
+    width: 26px;
+    height: 26px;
+    font-size: 10px;
+  }
+
+  .market-ad-prev {
+    left: 4px;
+  }
+
+  .market-ad-next {
+    right: 4px;
+  }
+
+  .market-ad-dots {
+    bottom: 8px;
+  }
+
+  .market-ad-dots button {
+    width: 15px;
+    height: 3px;
+  }
+
+  .market-ad-dots button:focus {
+    width: 25px;
+  }
+
+  .market-ad-tag {
+    font-size: 6px;
+    top: 5px;
+    right: 5px;
+  }
+}
+.market-ad-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.storeinfo-load-more {
+  display: block;
+  margin: 30px auto;
+  padding: 14px 35px;
+  background: #e32636;
+  color: #fff;
+  border: 1px solid #e32636;
+  border-radius: 0;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.storeinfo-load-more:hover {
+  background: #111;
+  border-color: #111;
+}
