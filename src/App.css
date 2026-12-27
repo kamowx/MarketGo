@@ -10873,3 +10873,83 @@
   background: #111;
   border-color: #111;
 }
+.storeinfo-branches {
+  margin-top: 35px;
+}
+
+.storeinfo-branches-heading {
+  margin-bottom: 18px;
+}
+
+.storeinfo-branches-heading > span {
+  color: #888;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.storeinfo-branches-heading h2 {
+  margin: 7px 0 0;
+  font-size: 24px;
+}
+
+.storeinfo-branches-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.storeinfo-branch-card {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #111;
+  text-align: left;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.storeinfo-branch-card:hover {
+  border-color: #e00000;
+}
+
+.storeinfo-branch-card.active {
+  border: 2px solid #e00000;
+  padding: 15px;
+}
+
+.storeinfo-branch-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  background: #f2f2f2;
+  font-size: 18px;
+}
+
+.storeinfo-branch-card > div:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.storeinfo-branch-card strong {
+  font-size: 14px;
+}
+
+.storeinfo-branch-card span {
+  color: #777;
+  font-size: 12px;
+}
+
+.storeinfo-branch-check {
+  margin-left: auto;
+  color: #e00000;
+}

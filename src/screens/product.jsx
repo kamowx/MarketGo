@@ -63,6 +63,8 @@ function Product() {
 
   const [loading, setLoading] = useState(true);
 
+  const [otherBranchProducts, setOtherBranchProducts] = useState([]);
+
   const [starVal, setStarVal] = useState("-1");
   const [reviewText, setReviewText] = useState("");
 
@@ -129,13 +131,48 @@ function Product() {
       setProduct(productResponse.data);
 
       const allProductsResponse = await axios.get(PRODUCTS_URL);
+
+      const currentProduct = productResponse.data;
+
       const similar = allProductsResponse.data.filter(
         (item) =>
-          String(item.id) !== String(productResponse.data.id) &&
+          String(item.id) !== String(currentProduct.id) &&
           String(item.category).trim().toLowerCase() ===
-            String(productResponse.data.category).trim().toLowerCase(),
+            String(currentProduct.category).trim().toLowerCase(),
       );
+
       setSimilarProducts(similar);
+
+      const currentProductName = String(currentProduct.name || "")
+        .trim()
+        .toLowerCase();
+
+      const currentProductImage = String(
+        currentProduct.avatar || currentProduct.images?.[0] || "",
+      ).trim();
+
+      const otherBranches = allProductsResponse.data.filter((item) => {
+        const itemName = String(item.name || "")
+          .trim()
+          .toLowerCase();
+
+        const itemImage = String(item.avatar || item.images?.[0] || "").trim();
+
+        const itemQuantity = Number(item.quantity || 0);
+
+        return (
+          String(item.id) !== String(currentProduct.id) &&
+          String(item.userId) === String(currentProduct.userId) &&
+          itemName === currentProductName &&
+          itemImage === currentProductImage &&
+          String(item.fillial || "").trim() !==
+            String(currentProduct.fillial || "").trim() &&
+          String(item.fillial || "").trim() !== "" &&
+          itemQuantity > 0
+        );
+      });
+
+      setOtherBranchProducts(otherBranches);
 
       const usersResponse = await axios.get(USERS_URL);
 
@@ -708,6 +745,49 @@ function Product() {
 
             {/* ПОХОЖИЕ ТОВАРЫ */}
             <div className="product-similar">
+              {otherBranchProducts.length > 0 && (
+                <div className="product-similar">
+                  <h2>
+                    {lang === "eng"
+                      ? "Available in other branches"
+                      : "Есть в других филиалах"}
+                  </h2>
+
+                  <div className="product-similar-list">
+                    {otherBranchProducts.map((item) => (
+                      <div className="product-similar-card" key={item.id}>
+                        <Link to={`/product/${item.id}`}>
+                          <div className="product-similar-image">
+                            <img
+                              src={item.avatar || item.images?.[0]}
+                              alt={item.name}
+                            />
+                          </div>
+
+                          <div className="product-similar-info">
+                            <h3>{item.name}</h3>
+
+                            <strong>
+                              {Number(item.price).toLocaleString("ru-RU")}{" "}
+                              {t.Som}
+                            </strong>
+
+                            <span>
+                              {lang === "eng" ? "Branch:" : "Филиал:"}{" "}
+                              {item.fillial}
+                            </span>
+
+                            <span>
+                              {lang === "eng" ? "Available:" : "В наличии:"}{" "}
+                              {item.quantity} {lang === "eng" ? "pcs." : "шт"}
+                            </span>
+                          </div>
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               <h2>{t.Similar}</h2>
 
               {similarProducts.length === 0 ? (
@@ -892,6 +972,8 @@ function Product() {
                 ))}
               </div>
             </div>
+
+            <h1>{product.quantity | ("0" == "Нет в наличии")}шт</h1>
 
             {/* РАЗМЕР */}
             <div className="product-option">

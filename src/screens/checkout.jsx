@@ -6,6 +6,7 @@ import { translations } from "../language/CheckoutLanguage";
 const USERS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/users";
 const ORDERS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/orders";
 const BUSINESS_URL = "https://6aedd445a677fe0fc14f8ae2.mockapi.io/buisness";
+const PRODUCTS_URL = "https://6af02a41b9925b27ce173abb.mockapi.io/products";
 
 function Checkout() {
   const lang = localStorage.getItem("language") || "rus";
@@ -22,7 +23,6 @@ function Checkout() {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
 
-  // Получение заказа
   const [receivingMethod, setReceivingMethod] = useState("home");
   const [pickupPoints, setPickupPoints] = useState([]);
   const [selectedPickupId, setSelectedPickupId] = useState("");
@@ -53,12 +53,33 @@ function Checkout() {
         setProducts([]);
         return;
       }
-
+      ////////
       const currentProducts = cart.filter(
         (item) => String(item.businessId) === String(businessId),
       );
 
-      setProducts(currentProducts);
+      const updatedCartProducts = await Promise.all(
+        currentProducts.map(async (item) => {
+          try {
+            const response = await axios.get(`${PRODUCTS_URL}/${item.id}`);
+
+            return {
+              ...item,
+              fillial: response.data.fillial || "",
+              fillialType: response.data.fillialType || "",
+            };
+          } catch (error) {
+            console.log("Ошибка получения филиала товара:", item.id, error);
+
+            return {
+              ...item,
+              fillial: item.fillial || "",
+            };
+          }
+        }),
+      );
+
+      setProducts(updatedCartProducts);
 
       if (currentProducts.length === 0) {
         return;
@@ -145,7 +166,6 @@ function Checkout() {
 
   const totalWithCityExtra = totalPrice + cityExtra;
 
-  // Общий вес
   const totalWeight = products.reduce(
     (sum, item) => sum + Number(item.weight || 0) * Number(item.quantity || 1),
     0,
@@ -155,7 +175,6 @@ function Checkout() {
 
   const formatPrice = (price) => Number(price || 0).toLocaleString("ru-RU");
 
-  // Оформление заказа
   const payOrder = async () => {
     if (paying) return;
 
@@ -174,13 +193,11 @@ function Checkout() {
       return;
     }
 
-    // Получение на дом
     if (receivingMethod === "home" && !address.trim()) {
       alert(t.EnterAddress);
       return;
     }
 
-    // Получение через пункт передачи
     if (receivingMethod === "pickup") {
       if (!selectedPickupId || !selectedPickup) {
         alert(t.SelectPickupPoint);
@@ -197,7 +214,11 @@ function Checkout() {
 
     if (buyerBalance < totalWithCityExtra) {
       alert(
-        `${t.InsufficientFundsPrefix} ${formatPrice(totalWithCityExtra)} ${t.Som}. ${t.YourBalanceLabel} ${formatPrice(buyerBalance)} ${t.Som}`,
+        `${t.InsufficientFundsPrefix} ${formatPrice(
+          totalWithCityExtra,
+        )} ${t.Som}. ${t.YourBalanceLabel} ${formatPrice(
+          buyerBalance,
+        )} ${t.Som}`,
       );
       return;
     }
@@ -226,6 +247,7 @@ function Checkout() {
       color: item.color || "",
       quantity: Number(item.quantity || 1),
       weight: Number(item.weight || 0),
+      fillial: item.fillial || "",
     }));
 
     const productIds = products.map((item) => item.id);
@@ -242,13 +264,10 @@ function Checkout() {
       productId: productIds,
 
       productsPrice: totalWithCityExtra,
-
-      // Общая сумма для продавца
       totalPrice: totalWithCityExtra,
 
       allweight: totalWeight,
 
-      // Информация о получении
       pickupId: pickupId,
       statusdostavka: statusdostavka,
 
@@ -297,19 +316,104 @@ function Checkout() {
     let sellerUpdated = false;
     let buyerUpdated = false;
 
+    const updatedStocks = [];
+
     try {
+      const stockResponse = await axios.get(PRODUCTS_URL);
+
+      const latestProducts = stockResponse.data;
+
+      const quantitiesByProduct = {};
+
+      for (const item of products) {
+        const id = String(item.id);
+        const quantity = Number(item.quantity || 1);
+
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+          alert(
+            lang === "eng"
+              ? "Invalid product quantity"
+              : "Неправильное количество товара",
+          );
+          return;
+        }
+
+        quantitiesByProduct[id] = (quantitiesByProduct[id] || 0) + quantity;
+      }
+
+      for (const [id, requestedQuantity] of Object.entries(
+        quantitiesByProduct,
+      )) {
+        const matches = latestProducts.filter(
+          (product) => String(product.id) === id,
+        );
+
+        if (matches.length !== 1) {
+          alert(
+            lang === "eng"
+              ? `Product ${id} was not found uniquely`
+              : `Не удалось однозначно найти товар ID ${id}`,
+          );
+          return;
+        }
+
+        const product = matches[0];
+        const availableQuantity = Number(product.quantity || 0);
+
+        if (
+          !Number.isInteger(availableQuantity) ||
+          availableQuantity < requestedQuantity
+        ) {
+          alert(
+            lang === "eng"
+              ? `${product.name}: only ${availableQuantity} pieces available`
+              : `${product.name}: в наличии только ${availableQuantity} шт. Вернитесь в корзину и измените количество.`,
+          );
+          return;
+        }
+      }
+
+      for (const [id, requestedQuantity] of Object.entries(
+        quantitiesByProduct,
+      )) {
+        const freshResponse = await axios.get(`${PRODUCTS_URL}/${id}`);
+
+        const currentProduct = freshResponse.data;
+        const currentQuantity = Number(currentProduct.quantity || 0);
+
+        if (
+          !Number.isInteger(currentQuantity) ||
+          currentQuantity < requestedQuantity
+        ) {
+          throw new Error(`${currentProduct.name}: недостаточно товара`);
+        }
+
+        const updatedProduct = {
+          ...currentProduct,
+          quantity: currentQuantity - requestedQuantity,
+        };
+
+        await axios.put(`${PRODUCTS_URL}/${id}`, updatedProduct);
+
+        updatedStocks.push({
+          id,
+          requestedQuantity,
+        });
+      }
+
       const orderResponse = await axios.post(ORDERS_URL, orderData);
+
       createdOrder = orderResponse.data;
 
       const updatedBuyer = {
         ...user,
         balance: buyerBalance - totalWithCityExtra,
         numberphone: phone.trim(),
-
         adres: receivingMethod === "home" ? address.trim() : user.adres || "",
       };
 
       await axios.put(`${USERS_URL}/${user.id}`, updatedBuyer);
+
       buyerUpdated = true;
 
       const updatedSeller = {
@@ -318,6 +422,7 @@ function Checkout() {
       };
 
       await axios.put(`${USERS_URL}/${seller.id}`, updatedSeller);
+
       sellerUpdated = true;
 
       setUser(updatedBuyer);
@@ -332,23 +437,61 @@ function Checkout() {
     } catch (error) {
       console.log("Ошибка оформления заказа:", error);
 
-      try {
-        if (sellerUpdated) {
+      let rollbackFailed = false;
+
+      if (sellerUpdated) {
+        try {
           await axios.put(`${USERS_URL}/${seller.id}`, seller);
+        } catch (rollbackError) {
+          rollbackFailed = true;
+          console.log(rollbackError);
         }
-
-        if (buyerUpdated) {
-          await axios.put(`${USERS_URL}/${user.id}`, user);
-        }
-
-        if (createdOrder?.id) {
-          await axios.delete(`${ORDERS_URL}/${createdOrder.id}`);
-        }
-      } catch (rollbackError) {
-        console.log("Ошибка возврата данных:", rollbackError);
       }
 
-      alert(t.OrderError);
+      if (buyerUpdated) {
+        try {
+          await axios.put(`${USERS_URL}/${user.id}`, user);
+        } catch (rollbackError) {
+          rollbackFailed = true;
+          console.log(rollbackError);
+        }
+      }
+
+      if (createdOrder?.id) {
+        try {
+          await axios.delete(`${ORDERS_URL}/${createdOrder.id}`);
+        } catch (rollbackError) {
+          rollbackFailed = true;
+          console.log(rollbackError);
+        }
+      }
+
+      for (const stock of [...updatedStocks].reverse()) {
+        try {
+          const response = await axios.get(`${PRODUCTS_URL}/${stock.id}`);
+
+          const currentProduct = response.data;
+
+          await axios.put(`${PRODUCTS_URL}/${stock.id}`, {
+            ...currentProduct,
+            quantity:
+              Number(currentProduct.quantity || 0) + stock.requestedQuantity,
+          });
+        } catch (rollbackError) {
+          rollbackFailed = true;
+          console.log("Ошибка возврата количества:", rollbackError);
+        }
+      }
+
+      if (rollbackFailed) {
+        alert(
+          lang === "eng"
+            ? "Order failed and some data could not be restored. Contact support."
+            : "Ошибка заказа. Не удалось автоматически восстановить часть данных. Обратитесь в поддержку.",
+        );
+      } else {
+        alert(error.response ? t.OrderError : error.message);
+      }
     } finally {
       setPaying(false);
     }
@@ -407,6 +550,7 @@ function Checkout() {
 
               <div className="checkout-input-group">
                 <label>{t.PhoneNumber}</label>
+
                 <input
                   type="tel"
                   value={phone}
@@ -449,6 +593,7 @@ function Checkout() {
               {receivingMethod === "home" && (
                 <div className="checkout-input-group">
                   <label>{t.DeliveryAddress}</label>
+
                   <textarea
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
@@ -498,12 +643,16 @@ function Checkout() {
 
                       <div>
                         <span>{t.SelectedPickupPoint}</span>
+
                         <strong>
                           {selectedPickup.firstname} {selectedPickup.lastname}
                         </strong>
+
                         <p>{selectedPickup.adres || t.AddressNotSpecified}</p>
+
                         <p>
-                          {t.Phone}: {selectedPickup.numberphone || t.NotSpecified}
+                          {t.Phone}:{" "}
+                          {selectedPickup.numberphone || t.NotSpecified}
                         </p>
                       </div>
                     </div>
@@ -555,15 +704,19 @@ function Checkout() {
 
                 <div>
                   <strong>{business?.name || t.Store}</strong>
+
                   <span>
                     {t.Address}: {business?.adrescompany || t.NotSpecified}
                   </span>
+
                   <span>
                     {t.SellerPhone}: {seller?.numberphone || t.NotSpecified}
                   </span>
+
                   <span>
                     {t.SellerCity}: {seller?.city || t.NotSpecified}
                   </span>
+
                   <span>
                     {t.YourCity}: {user?.city || t.NotSpecified}
                   </span>
@@ -571,7 +724,6 @@ function Checkout() {
               </div>
             </div>
 
-            {/* ТОВАРЫ */}
             <div className="checkout-card">
               <div className="checkout-card-title">
                 <i className="fa-solid fa-box"></i>
@@ -588,21 +740,31 @@ function Checkout() {
 
                     <div className="checkout-product-info">
                       <strong>{item.name}</strong>
+
                       <span>
                         {t.Color}: {item.color}
                       </span>
+
                       <span>
                         {t.Size}: {item.size}
                       </span>
+
                       <span>
                         {t.Quantity}: {item.quantity} {t.Pieces}
                       </span>
+
                       <span>
                         {t.Weight}:{" "}
                         {(
                           Number(item.weight || 0) * Number(item.quantity || 1)
                         ).toFixed(2)}{" "}
                         {t.Kg}
+                      </span>
+
+                      <span>
+                        {lang === "eng" ? "Branch" : "Филиал"}:{" "}
+                        {item.fillial ||
+                          (lang === "eng" ? "Not specified" : "Не указан")}
                       </span>
                     </div>
 
@@ -616,12 +778,12 @@ function Checkout() {
             </div>
           </div>
 
-          {/* ИТОГИ И ОПЛАТА */}
           <div className="checkout-summary">
             <h3>{t.YourOrder}</h3>
 
             <div className="checkout-summary-row">
               <span>{t.ProductsLabel}</span>
+
               <strong>
                 {products.reduce(
                   (sum, item) => sum + Number(item.quantity || 1),
@@ -633,6 +795,7 @@ function Checkout() {
 
             <div className="checkout-summary-row">
               <span>{t.TotalWeight}</span>
+
               <strong>
                 {totalWeight.toFixed(2)} {t.Kg}
               </strong>
@@ -640,6 +803,7 @@ function Checkout() {
 
             <div className="checkout-summary-row">
               <span>{t.ProductsCostWithCity}</span>
+
               <strong>
                 {formatPrice(totalWithCityExtra)} {t.Som}
               </strong>
@@ -647,6 +811,7 @@ function Checkout() {
 
             <div className="checkout-summary-row">
               <span>{t.DeliveryEstimate}</span>
+
               <strong>
                 {formatPrice(deliveryPrice)} {t.Som}
               </strong>
@@ -656,6 +821,7 @@ function Checkout() {
 
             <div className="checkout-balance">
               <span>{t.YourBalance}</span>
+
               <strong>
                 {formatPrice(user?.balance)} {t.Som}
               </strong>
@@ -663,6 +829,7 @@ function Checkout() {
 
             <div className="checkout-summary-total">
               <span>{t.ToPay}</span>
+
               <strong>
                 {formatPrice(totalWithCityExtra)} {t.Som}
               </strong>

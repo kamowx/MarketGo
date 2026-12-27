@@ -19,6 +19,7 @@ function Storeinfo() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(12);
+  const [selectedBranch, setSelectedBranch] = useState("main");
 
   useEffect(() => {
     let cancelled = false;
@@ -71,6 +72,33 @@ function Storeinfo() {
       cancelled = true;
     };
   }, [id, navigate]);
+
+  const branches = Array.isArray(store?.fillial)
+    ? store.fillial
+    : store?.fillial
+      ? [store.fillial]
+      : [];
+
+  const uniqueBranches = [
+    ...new Set(
+      branches
+        .map((branch) =>
+          typeof branch === "object" ? branch.city || branch.name : branch,
+        )
+        .filter(Boolean),
+    ),
+  ];
+
+  const filteredProducts = products.filter((product) => {
+    if (selectedBranch === "main") {
+      return product.fillialType !== "branch";
+    }
+
+    return (
+      product.fillialType === "branch" &&
+      String(product.fillial || "") === String(selectedBranch)
+    );
+  });
 
   if (loading) {
     return (
@@ -150,26 +178,101 @@ function Storeinfo() {
           </div>
         </div>
 
+        <div className="storeinfo-branches">
+          <div className="storeinfo-branches-heading">
+            <span>{lang === "eng" ? "OUR LOCATIONS" : "НАШИ АДРЕСА"}</span>
+            <h2>{lang === "eng" ? "Choose a store" : "Выберите магазин"}</h2>
+          </div>
+
+          <div className="storeinfo-branches-list">
+            <button
+              className={`storeinfo-branch-card ${
+                selectedBranch === "main" ? "active" : ""
+              }`}
+              onClick={() => {
+                setSelectedBranch("main");
+                setVisibleCount(12);
+              }}
+            >
+              <div className="storeinfo-branch-icon">
+                <i className="fa-solid fa-shop"></i>
+              </div>
+
+              <div>
+                <strong>
+                  {lang === "eng" ? "Main store" : "Главный магазин"}
+                </strong>
+                <span>
+                  {store.adrescompany ||
+                    (lang === "eng" ? "Main location" : "Основной адрес")}
+                </span>
+              </div>
+
+              {selectedBranch === "main" && (
+                <i className="fa-solid fa-check storeinfo-branch-check"></i>
+              )}
+            </button>
+
+            {uniqueBranches.map((branch, index) => (
+              <button
+                className={`storeinfo-branch-card ${
+                  selectedBranch === branch ? "active" : ""
+                }`}
+                key={`${branch}-${index}`}
+                onClick={() => {
+                  setSelectedBranch(branch);
+                  setVisibleCount(12);
+                }}
+              >
+                <div className="storeinfo-branch-icon">
+                  <i className="fa-solid fa-location-dot"></i>
+                </div>
+
+                <div>
+                  <strong>
+                    {lang === "eng"
+                      ? `Branch ${index + 1}`
+                      : `Филиал ${index + 1}`}
+                  </strong>
+                  <span>{branch}</span>
+                </div>
+
+                {selectedBranch === branch && (
+                  <i className="fa-solid fa-check storeinfo-branch-check"></i>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="storeinfo-products-heading">
           <div>
             <span>{t.StoreCollection}</span>
-            <h2>{t.AllProducts}</h2>
+            <h2>
+              {selectedBranch === "main"
+                ? lang === "eng"
+                  ? "Main store products"
+                  : "Товары главного магазина"
+                : lang === "eng"
+                  ? `Branch: ${selectedBranch}`
+                  : `Товары филиала: ${selectedBranch}`}
+            </h2>
           </div>
 
           <p>
-            {products.length} {t.ProductsCount}
+            {filteredProducts.length} {t.ProductsCount}
           </p>
         </div>
 
         <div className="storeinfo-products">
-          {products.length === 0 ? (
+          {filteredProducts.length === 0 ? (
             <div className="storeinfo-empty">
               <i className="fa-solid fa-box-open"></i>
               <h3>{t.NoProductsTitle}</h3>
               <p>{t.NoProductsDesc}</p>
             </div>
           ) : (
-            products.slice(0, visibleCount).map((product) => (
+            filteredProducts.slice(0, visibleCount).map((product) => (
               <div className="storeinfo-product-card" key={product.id}>
                 <div className="storeinfo-product-image">
                   <img
@@ -198,7 +301,7 @@ function Storeinfo() {
           )}
         </div>
 
-        {products.length > visibleCount && (
+        {filteredProducts.length > visibleCount && (
           <button
             className="storeinfo-load-more"
             onClick={() => setVisibleCount((prev) => prev + 12)}
