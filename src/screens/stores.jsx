@@ -22,7 +22,9 @@ function Stores() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // получаем пользователя магазины и товары
+  const [subscriptions, setSubscriptions] = useState([]);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(null);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -66,6 +68,12 @@ function Stores() {
         setUser(currentUser);
         setStores(businessResponse.data);
         setProducts(productsResponse.data);
+
+        setSubscriptions(
+          Array.isArray(currentUser.subscriptions)
+            ? currentUser.subscriptions.map(String)
+            : [],
+        );
       } catch (error) {
         console.error("Ошибка загрузки магазинов:", error);
 
@@ -86,7 +94,41 @@ function Stores() {
     };
   }, [navigate]);
 
-  //  активные продвигаемые
+  const isSubscribed = (storeId) => {
+    return subscriptions.includes(String(storeId));
+  };
+
+  const toggleSubscription = async (store) => {
+    if (!user || subscriptionLoading !== null) return;
+
+    const storeId = String(store.id);
+
+    const updatedSubscriptions = isSubscribed(storeId)
+      ? subscriptions.filter((id) => id !== storeId)
+      : [...subscriptions, storeId];
+
+    try {
+      setSubscriptionLoading(storeId);
+
+      const response = await axios.put(`${USERS_URL}/${user.id}`, {
+        subscriptions: updatedSubscriptions,
+      });
+
+      setSubscriptions(updatedSubscriptions);
+
+      setUser((prev) => ({
+        ...prev,
+        ...response.data,
+        subscriptions: updatedSubscriptions,
+      }));
+    } catch (error) {
+      console.error("Ошибка подписки на магазин:", error);
+      alert("Не удалось изменить подписку. Попробуйте снова.");
+    } finally {
+      setSubscriptionLoading(null);
+    }
+  };
+
   const getPromotedCount = (store) => {
     const now = new Date();
 
@@ -102,7 +144,6 @@ function Stores() {
     }).length;
   };
 
-  // фильтрация
   const filteredStores = stores
     .filter((store) => {
       const matchesSearch = (store.name || "")
@@ -114,6 +155,101 @@ function Stores() {
       return matchesSearch && matchesCategory;
     })
     .sort((a, b) => getPromotedCount(b) - getPromotedCount(a));
+
+  const subscribedStores = filteredStores.filter((store) =>
+    isSubscribed(store.id),
+  );
+
+  const otherStores = filteredStores.filter((store) => !isSubscribed(store.id));
+
+  const renderStore = (store) => {
+    const promotedCount = getPromotedCount(store);
+    const isVip = promotedCount > 0;
+    const subscribed = isSubscribed(store.id);
+
+    return (
+      <div className="store-card" key={store.id}>
+        <div className="store-card-image">
+          <img
+            src={store.avatar || "https://placehold.co/700x400?text=Store"}
+            alt={store.name}
+          />
+
+          {isVip && (
+            <span className="store-vip-label">
+              <i className="fa-solid fa-bullhorn"></i>
+              VIP · {promotedCount}
+            </span>
+          )}
+        </div>
+
+        <div className="store-card-info">
+          <div className="store-card-name">
+            <h3>{store.name}</h3>
+          </div>
+
+          <p>{store.category}</p>
+
+          <div className="store-card-address">
+            <i className="fa-solid fa-location-dot"></i>
+            {store.adrescompany || t.AddressNotSpecified}
+          </div>
+
+          {isVip && (
+            <div className="store-promoted-count">
+              <i className="fa-solid fa-bullhorn"></i>
+              {t.PromotedProductsCount}: {promotedCount}
+            </div>
+          )}
+
+          <button
+            className={
+              subscribed
+                ? "store-subscribe-button subscribed"
+                : "store-subscribe-button"
+            }
+            onClick={() => toggleSubscription(store)}
+            disabled={subscriptionLoading !== null}
+            style={{
+              width: "100%",
+              marginTop: "10px",
+              marginBottom: "10px",
+              padding: "11px",
+              border: subscribed ? "1px solid #cccccc" : "1px solid #111111",
+              borderRadius: "0",
+              background: subscribed ? "#f2f2f2" : "#111111",
+              color: subscribed ? "#111111" : "#ffffff",
+              cursor: subscriptionLoading !== null ? "not-allowed" : "pointer",
+              opacity: subscriptionLoading === String(store.id) ? 0.6 : 1,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+            }}
+          >
+            {subscriptionLoading === String(store.id) ? (
+              <i className="fa-solid fa-spinner fa-spin"></i>
+            ) : subscribed ? (
+              <>
+                <i className="fa-solid fa-user-minus"></i>
+                Отписаться
+              </>
+            ) : (
+              <>
+                <i className="fa-solid fa-user-plus"></i>
+                Подписаться
+              </>
+            )}
+          </button>
+
+          <button onClick={() => navigate(`/storeinfo/${store.id}`)}>
+            {t.OpenStore}
+            <i className="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="stores-page">
@@ -153,8 +289,25 @@ function Stores() {
           })}
         </div>
 
+        {!loading && subscribedStores.length > 0 && (
+          <>
+            <div className="stores-title">
+              <h2>
+                <i className="fa-solid fa-heart"></i> Мои подписки
+              </h2>
+
+              <span>{subscribedStores.length} магазинов</span>
+            </div>
+
+            <div className="stores-grid" style={{ marginBottom: "30px" }}>
+              {subscribedStores.map((store) => renderStore(store))}
+            </div>
+          </>
+        )}
+
         <div className="stores-title">
           <h2>{t.PopularStores}</h2>
+
           <span>
             {filteredStores.length} {t.StoresCount}
           </span>
@@ -169,58 +322,14 @@ function Stores() {
               <h3>{t.StoresNotFound}</h3>
               <p>{t.TryAnotherSearch}</p>
             </div>
-          ) : (
-            filteredStores.map((store) => {
-              const promotedCount = getPromotedCount(store);
-              const isVip = promotedCount > 0;
-
-              return (
-                <div className="store-card" key={store.id}>
-                  <div className="store-card-image">
-                    <img
-                      src={
-                        store.avatar ||
-                        "https://placehold.co/700x400?text=Store"
-                      }
-                      alt={store.name}
-                    />
-
-                    {isVip && (
-                      <span className="store-vip-label">
-                        <i className="fa-solid fa-bullhorn"></i>
-                        VIP · {promotedCount}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="store-card-info">
-                    <div className="store-card-name">
-                      <h3>{store.name}</h3>
-                    </div>
-
-                    <p>{store.category}</p>
-
-                    <div className="store-card-address">
-                      <i className="fa-solid fa-location-dot"></i>
-                      {store.adrescompany || t.AddressNotSpecified}
-                    </div>
-
-                    {isVip && (
-                      <div className="store-promoted-count">
-                        <i className="fa-solid fa-bullhorn"></i>
-                        {t.PromotedProductsCount}: {promotedCount}
-                      </div>
-                    )}
-
-                    <button onClick={() => navigate(`/storeinfo/${store.id}`)}>
-                      {t.OpenStore}
-                      <i className="fa-solid fa-arrow-right"></i>
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
+          ) : otherStores.length > 0 ? (
+            otherStores.map((store) => renderStore(store))
+          ) : subscribedStores.length > 0 ? (
+            <div className="stores-empty">
+              <i className="fa-solid fa-heart"></i>
+              <h3>Вы подписаны на все найденные магазины</h3>
+            </div>
+          ) : null}
         </div>
       </main>
 
