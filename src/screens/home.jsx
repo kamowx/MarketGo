@@ -44,6 +44,8 @@ function Home() {
   const [myComplaints, setMyComplaints] = useState([]);
   const [showComments, setShowComments] = useState(false);
   const [showComplaints, setShowComplaints] = useState(false);
+  const [showStorePublications, setShowStorePublications] = useState(false);
+  const [currentTime, setCurrentTime] = useState(Date.now());
 
   const getFavoritesStats = async () => {
     try {
@@ -378,6 +380,51 @@ function Home() {
     .sort((a, b) => Number(b.views || 0) - Number(a.views || 0))
     .slice(0, 3);
 
+  const subscribedPublications = businesses.filter((business) => {
+    const subscriptions = Array.isArray(user?.subscriptions)
+      ? user.subscriptions
+      : [];
+
+    const subscription = subscriptions.find((item) => {
+      const storeId =
+        typeof item === "object" && item !== null ? item.storeId : item;
+
+      return String(storeId) === String(business.id);
+    });
+
+    if (!subscription || typeof subscription !== "object") {
+      return false;
+    }
+
+    const subscribedAt = new Date(subscription.subscribedAt).getTime();
+
+    if (!Number.isFinite(subscribedAt)) {
+      return false;
+    }
+
+    const passed24Hours = currentTime - subscribedAt >= 24 * 60 * 60 * 1000;
+
+    return (
+      passed24Hours &&
+      business.status !== "Заблокирован" &&
+      (String(business.publicationphoto || "").trim() ||
+        String(business.publicationtext || "").trim() ||
+        String(business.namepromo || "").trim())
+    );
+  });
+
+  const copyPromo = async (promo) => {
+    try {
+      await navigator.clipboard.writeText(String(promo));
+      alert(isEng ? "Promo code copied!" : "Промокод скопирован!");
+    } catch (error) {
+      console.error("COPY PROMO ERROR:", error);
+      alert(
+        isEng ? "Failed to copy promo code" : "Не удалось скопировать промокод",
+      );
+    }
+  };
+
   const getUser = async () => {
     const uid = String(localStorage.getItem("uid") || "").replaceAll('"', "");
 
@@ -425,6 +472,14 @@ function Home() {
   };
 
   useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 60000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     getUser();
     getProducts();
     getFavoritesStats();
@@ -467,6 +522,21 @@ function Home() {
         </div>
 
         <div className="market-header-activity">
+          <button
+            type="button"
+            onClick={() => setShowStorePublications(true)}
+            title={
+              isEng
+                ? "Subscribed stores' publications"
+                : "Публикации подписанных магазинов"
+            }
+          >
+            <i className="fa-solid fa-bell"></i>
+            {subscribedPublications.length > 0 && (
+              <span>{subscribedPublications.length}</span>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() => setShowComments(true)}
@@ -1027,6 +1097,114 @@ function Home() {
                         </small>
                       )}
                     </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {showStorePublications && (
+          <div
+            className="market-activity-overlay store-publications-overlay"
+            onClick={() => setShowStorePublications(false)}
+          >
+            <div
+              className="market-activity-modal store-publications-modal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="market-activity-modal-header">
+                <h2>
+                  {isEng ? "Store publications" : "Публикации магазинов"} (
+                  {subscribedPublications.length})
+                </h2>
+                <button
+                  type="button"
+                  aria-label={isEng ? "Close" : "Закрыть"}
+                  onClick={() => setShowStorePublications(false)}
+                >
+                  <i className="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+
+              {subscribedPublications.length === 0 ? (
+                <p className="market-activity-empty">
+                  {isEng
+                    ? "The stores you follow have no publications yet."
+                    : "У магазинов, на которые ты подписан, пока нет публикаций."}
+                </p>
+              ) : (
+                <div className="store-publications-list">
+                  {subscribedPublications.map((business) => (
+                    <article
+                      className="store-publication-card"
+                      key={business.id}
+                    >
+                      {business.publicationphoto ? (
+                        <div
+                          className="store-publication-banner"
+                          style={{
+                            backgroundImage: `url("${String(business.publicationphoto).replace(/"/g, "%22")}")`,
+                          }}
+                        >
+                          {business.publicationtext && (
+                            <div className="store-publication-banner-text">
+                              {business.publicationtext}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="store-publication-text-only">
+                          {business.publicationtext}
+                        </div>
+                      )}
+
+                      {business.namepromo && (
+                        <div className="store-publication-promo">
+                          <p>{isEng ? "PROMO CODE" : "ПРОМОКОД"}</p>
+
+                          <div className="store-publication-promo-code">
+                            <strong>{business.namepromo}</strong>
+
+                            <button
+                              type="button"
+                              onClick={() => copyPromo(business.namepromo)}
+                            >
+                              <i className="fa-regular fa-copy"></i>
+                              {isEng ? "Copy code" : "Скопировать"}
+                            </button>
+                          </div>
+
+                          {Number(business.salepromo) > 0 && (
+                            <div className="store-publication-promo-sale">
+                              <strong>-{business.salepromo}%</strong>
+                              <span>{isEng ? "Discount" : "Скидка"}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="store-publication-footer">
+                        <div className="store-publication-store-name">
+                          {business.avatar && (
+                            <img
+                              src={business.avatar}
+                              alt={business.name || "Store"}
+                            />
+                          )}
+                          <strong>
+                            {business.name || (isEng ? "Store" : "Магазин")}
+                          </strong>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/storeinfo/${business.id}`)}
+                        >
+                          {isEng ? "Go to store" : "Перейти в магазин"}
+                          <i className="fa-solid fa-arrow-right"></i>
+                        </button>
+                      </div>
+                    </article>
                   ))}
                 </div>
               )}

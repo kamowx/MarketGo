@@ -71,7 +71,7 @@ function Stores() {
 
         setSubscriptions(
           Array.isArray(currentUser.subscriptions)
-            ? currentUser.subscriptions.map(String)
+            ? currentUser.subscriptions
             : [],
         );
       } catch (error) {
@@ -94,8 +94,44 @@ function Stores() {
     };
   }, [navigate]);
 
+  const getSubscriptionStoreId = (subscription) => {
+    if (typeof subscription === "object" && subscription !== null) {
+      return String(subscription.storeId);
+    }
+
+    return String(subscription);
+  };
+
   const isSubscribed = (storeId) => {
-    return subscriptions.includes(String(storeId));
+    return subscriptions.some(
+      (subscription) =>
+        getSubscriptionStoreId(subscription) === String(storeId),
+    );
+  };
+
+  const getSubscriptionDate = (storeId) => {
+    const subscription = subscriptions.find(
+      (item) => getSubscriptionStoreId(item) === String(storeId),
+    );
+
+    if (
+      subscription &&
+      typeof subscription === "object" &&
+      subscription.subscribedAt
+    ) {
+      return new Date(subscription.subscribedAt).toLocaleString(
+        lang === "rus" ? "ru-RU" : lang === "eng" ? "en-US" : "ru-RU",
+        {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        },
+      );
+    }
+
+    return null;
   };
 
   const toggleSubscription = async (store) => {
@@ -103,9 +139,21 @@ function Stores() {
 
     const storeId = String(store.id);
 
-    const updatedSubscriptions = isSubscribed(storeId)
-      ? subscriptions.filter((id) => id !== storeId)
-      : [...subscriptions, storeId];
+    let updatedSubscriptions;
+
+    if (isSubscribed(storeId)) {
+      updatedSubscriptions = subscriptions.filter(
+        (item) => getSubscriptionStoreId(item) !== storeId,
+      );
+    } else {
+      updatedSubscriptions = [
+        ...subscriptions,
+        {
+          storeId,
+          subscribedAt: new Date().toISOString(),
+        },
+      ];
+    }
 
     try {
       setSubscriptionLoading(storeId);
@@ -166,6 +214,7 @@ function Stores() {
     const promotedCount = getPromotedCount(store);
     const isVip = promotedCount > 0;
     const subscribed = isSubscribed(store.id);
+    const subscriptionDate = getSubscriptionDate(store.id);
 
     return (
       <div className="store-card" key={store.id}>
@@ -199,6 +248,13 @@ function Stores() {
             <div className="store-promoted-count">
               <i className="fa-solid fa-bullhorn"></i>
               {t.PromotedProductsCount}: {promotedCount}
+            </div>
+          )}
+
+          {subscribed && subscriptionDate && (
+            <div className="store-subscription-date">
+              <i className="fa-regular fa-clock"></i>
+              Подписка с: {subscriptionDate}
             </div>
           )}
 
